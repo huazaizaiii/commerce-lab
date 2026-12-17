@@ -1,0 +1,2 @@
+2026-12-16T22:51:00.882+08:00 java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 1001ms (total=16, active=16, idle=0, waiting=183)
+2026-12-16T22:51:02.014+08:00 java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 1004ms (total=16, active=7, idle=9, waiting=87)

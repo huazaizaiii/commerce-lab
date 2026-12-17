@@ -1,0 +1,127 @@
+package lab.ecommerce.@MODULE@.api;
+
+import lab.ecommerce.@MODULE@.domain.@TYPE@;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import java.util.*;
+import java.util.function.LongFunction;
+import java.time.Duration;
+import java.util.concurrent.*;
+
+// Compiled only in isolated builds against immutable fixtures. Never use for authoritative writes.
+@Component
+final class DetailReader {
+    static final boolean NEGATIVE=@NEGATIVE@, BLOOM=@BLOOM@, LEASE=@LEASE@;
+    static final boolean JITTER=@JITTER@, GATE=@GATE@, LOCAL=@LOCAL@;
+    private final StringRedisTemplate redis;
+    private final ObjectMapper json;
+    private final MeterRegistry meters;
+    private final String prefix;
+    private final Semaphore slots=new Semaphore(6);
+    private volatile long resume;
+    private final BitSet bits=new BitSet();
+    private record Item(@TYPE@ value,long expiry) {}
+    private final LinkedHashMap<Long,Item> local=new LinkedHashMap<>(128,.75f,true);
+    private static final DefaultRedisScript<Long> UNLOCK=new DefaultRedisScript<>(
+        "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class);
+
+    DetailReader(StringRedisTemplate redis,ObjectMapper json,JdbcTemplate db,MeterRegistry meters,
+                 @Value("${pairs.prefix}") String prefix) {
+        this.redis=redis; this.json=json; this.prefix=prefix; this.meters=meters;
+        if (BLOOM) {
+            long start=System.nanoTime();
+            db.query("SELECT @COLUMN@ FROM @TABLE@", (org.springframework.jdbc.core.RowCallbackHandler)
+                rs -> bloom(rs.getLong(1),true));
+            io.micrometer.core.instrument.Gauge.builder("pairs.bloom.build.ms", (System.nanoTime()-start)/1e6, Double::doubleValue).strongReference(true).register(meters);
+        }
+    }
+    private boolean bloom(long id,boolean write) {
+        long x=id;
+        for(int i=0;i<7;i++){
+            x+=0x9e3779b97f4a7c15L;
+            long z=(x^(x>>>30))*0xbf58476d1ce4e5b9L;
+            z=(z^(z>>>27))*0x94d049bb133111ebL;
+            int pos=(int)(z^(z>>>31))&0xffffff;
+            if(write)bits.set(pos);
+            else if(!bits.get(pos))return false;
+        }
+        return true;
+    }
+    Optional<@TYPE@> get(long id,LongFunction<Optional<@TYPE@>> db) {
+        if(BLOOM && !bloom(id,false)){
+            meters.counter("pairs.filtered").increment();
+            return Optional.empty();
+        }
+        if(LOCAL) synchronized(local){
+            Item item=local.get(id);
+            if(item!=null && item.expiry()>System.nanoTime()){
+                meters.counter("pairs.local").increment();
+                return Optional.of(item.value());
+            }
+        }
+        var value=remote(id,db);
+        if(LOCAL && value.isPresent()) synchronized(local){
+            local.put(id,new Item(value.get(),System.nanoTime()+2_000_000_000L));
+            if(local.size()>4096)local.pollFirstEntry();
+        }
+        return value;
+    }
+    private Optional<@TYPE@> remote(long id,LongFunction<Optional<@TYPE@>> db) {
+        if(System.currentTimeMillis()<resume)return load(id,db);
+        String key=prefix+id;
+        String token=null;
+        try {
+            for(int n=0;n<25;n++){
+                String raw=redis.opsForValue().get(key);
+                if(raw!=null)return decode(raw);
+                if(!LEASE)break;
+                String candidate=UUID.randomUUID().toString();
+                if(Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key+":lock",candidate,Duration.ofSeconds(5)))){
+                    token=candidate;
+                    raw=redis.opsForValue().get(key);
+                    if(raw!=null)return decode(raw);
+                    break;
+                }
+                try { Thread.sleep(5); }
+                catch(InterruptedException e){Thread.currentThread().interrupt();throw busy();}
+            }
+            if(LEASE && token==null)throw busy();
+        } catch(DataAccessException e){pause();}
+        try {
+            var result=load(id,db);
+            if(System.currentTimeMillis()>=resume && (!LEASE || token!=null)){
+                try {
+                    if(result.isPresent())redis.opsForValue().set(key,json.writeValueAsString(result.get()),
+                        Duration.ofSeconds(JITTER ? ThreadLocalRandom.current().nextLong(90,151):120));
+                    else if(NEGATIVE)redis.opsForValue().setIfAbsent(key,"missing",Duration.ofSeconds(30));
+                } catch(DataAccessException e){pause();}
+                  catch(JsonProcessingException e){throw new IllegalStateException(e);}
+            }
+            return result;
+        } finally {
+            if(token!=null)try {redis.execute(UNLOCK,List.of(key+":lock"),token);}
+            catch(DataAccessException e){pause();}
+        }
+    }
+    private Optional<@TYPE@> decode(String raw){
+        if("missing".equals(raw))return Optional.empty();
+        try{return Optional.of(json.readValue(raw,@TYPE@.class));}
+        catch(JsonProcessingException e){throw new IllegalStateException(e);}
+    }
+    private void pause(){resume=System.currentTimeMillis()+2000;}
+    private ResponseStatusException busy(){return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);}
+    private Optional<@TYPE@> load(long id,LongFunction<Optional<@TYPE@>> db){
+        if(GATE && !slots.tryAcquire())throw busy();
+        try{return db.apply(id);}
+        finally{if(GATE)slots.release();}
+    }
+}

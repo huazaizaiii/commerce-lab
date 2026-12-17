@@ -1,0 +1,54 @@
+name: commerce-lab
+
+x-api: &api
+  restart: unless-stopped
+  networks: [default, database]
+
+services:
+  catalog-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: catalog-service
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_CATALOG_PASSWORD: ${EC_CATALOG_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:8081:8081"
+  order-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: order-service
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_ORDER_PASSWORD: ${EC_ORDER_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:8082:8082"
+  inventory-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: inventory-service
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_INVENTORY_PASSWORD: ${EC_INVENTORY_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:${INVENTORY_PORT:-8083}:8083"
+
+networks:
+  database:
+    external: true
+    name: commerce-lab-experiments_default

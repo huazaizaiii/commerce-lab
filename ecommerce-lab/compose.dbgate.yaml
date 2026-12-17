@@ -1,0 +1,56 @@
+name: commerce-lab-dbgate
+
+services:
+  dbgate:
+    image: commerce-lab-dbgate:7.3.7
+    build: ./tools/dbgate
+    ports:
+      - "127.0.0.1:${DBGATE_PORT:-3000}:3000"
+    env_file: ./tools/dbgate/dbgate.local.env
+    environment:
+      CONNECTIONS: catalog,orders,stock,mysql,redis
+      LABEL_catalog: MySQL - ec_catalog
+      ENGINE_catalog: mysql@dbgate-plugin-mysql
+      SERVER_catalog: inventory-mysql
+      PORT_catalog: "3306"
+      USER_catalog: ec_catalog
+      PASSWORD_catalog: ${EC_CATALOG_PASSWORD:?Run scripts/setup_mysql.py}
+      DATABASE_catalog: ec_catalog
+      LABEL_orders: MySQL - ec_order
+      ENGINE_orders: mysql@dbgate-plugin-mysql
+      SERVER_orders: inventory-mysql
+      PORT_orders: "3306"
+      USER_orders: ec_order
+      PASSWORD_orders: ${EC_ORDER_PASSWORD:?Run scripts/setup_mysql.py}
+      DATABASE_orders: ec_order
+      LABEL_stock: MySQL - ec_inventory
+      ENGINE_stock: mysql@dbgate-plugin-mysql
+      SERVER_stock: inventory-mysql
+      PORT_stock: "3306"
+      USER_stock: ec_inventory
+      PASSWORD_stock: ${EC_INVENTORY_PASSWORD:?Run scripts/setup_mysql.py}
+      DATABASE_stock: ec_inventory
+      LABEL_mysql: MySQL - inventory (experiment)
+      ENGINE_mysql: mysql@dbgate-plugin-mysql
+      SERVER_mysql: inventory-mysql
+      PORT_mysql: "3306"
+      USER_mysql: inventory
+      PASSWORD_mysql: ${LAB_MYSQL_PASSWORD:-inventory-local}
+      DATABASE_mysql: inventory
+      LABEL_redis: Redis - local lab
+      ENGINE_redis: redis@dbgate-plugin-redis
+      SERVER_redis: redis
+      PORT_redis: "6379"
+      BASIC_AUTH: "1"
+      USAGE_ANALYTICS: "false"
+    restart: unless-stopped
+    volumes:
+      - dbgate-data:/home/node/.dbgate
+
+networks:
+  default:
+    external: true
+    name: commerce-lab-experiments_default
+
+volumes:
+  dbgate-data:

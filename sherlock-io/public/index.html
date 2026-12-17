@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sherlock IO · API 性能</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#4ce1c2"/><path d="M4 19H11L15 8L20 28L24 16L26 19H32" fill="none" stroke="#0b2034" stroke-width="3"/></svg><b>Sherlock IO</b><span>Commerce Lab</span><div id="live" role="status">连接中</div></div></header>
+<main><nav aria-label="监控视图"><a href="#api">API 性能</a><a href="#redis">Redis</a><a href="#mysql">MySQL</a></nav>
+<section class="toolbar"><h1>API 性能监控</h1><select id="service" aria-label="选择服务"><option value="">全部服务</option><option value="catalog">商品服务</option><option value="order">订单服务</option><option value="inventory">库存服务</option></select>
+<select id="route" aria-label="选择接口"><option value="">全部接口</option></select>
+<select id="range" aria-label="时间范围"><option value="5">近 5 分钟</option><option value="15" selected>近 15 分钟</option><option value="60">近 1 小时</option><option value="360">近 6 小时</option><option value="1440">近 24 小时</option></select><button id="pause">暂停刷新</button></section>
+<div id="notice" role="alert"></div><section id="stats"></section>
+<section id="traffic" class="grid"></section>
+<div id="apiDetails">
+<section class="panel"><h2>超时诊断 <small>按上方服务和接口筛选 · 当前值取最近采样，其余统计覆盖所选时间段</small></h2>
+<div id="diagnosis" role="status"></div>
+<div class="scroll"><table><thead><tr><th>处理阶段</th><th>平均耗时对比</th><th>平均 ms</th><th>完成次数</th><th>当前执行</th><th>并发峰值</th><th>超时</th><th>其他异常</th></tr></thead><tbody id="stages"></tbody></table></div>
+<p><small>按阶段每次调用计时。应用处理含结果映射和事务收尾，响应写出含序列化。超时仅统计连接池或 JDBC 抛出的超时，客户端提前退出可能只留下 I/O 异常。未计入代理及进入 MVC 前的排队时间。</small></p>
+</section><section class="grid" id="phasePlots"></section><section class="panel"><h2>接口明细 <small>按请求量排序 · 点击接口筛选</small></h2>
+<div class="scroll"><table><thead><tr><th>请求方法与路径</th><th>请求量</th><th>平均延迟</th><th>P95</th><th>P99</th><th>4xx</th><th>5xx</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<h2>服务运行状态 <small>按进程统计，与接口筛选无关</small></h2><section id="services"></section>
+<section id="runtime" class="grid"></section>
+<footer>每 5 秒采集一次 · 仅统计业务与实验 API · 延迟分位数按直方图区间上界估算 · 空白表示无样本</footer></div>
+<footer id="dbFooter" hidden>每 5 秒采集一次 · 统计整个实例，含监控请求 · 速率和命中率按相邻样本计算 · 无样本或无访问时命中率留空</footer>
+</main><script type="module" src="/app.js"></script></body></html>

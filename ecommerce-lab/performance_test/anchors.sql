@@ -1,0 +1,7 @@
+CREATE TABLE perf_anchor (pos BIGINT PRIMARY KEY, first_id BIGINT NOT NULL, total BIGINT NOT NULL);
+INSERT INTO perf_anchor
+SELECT pos,id,(SELECT COUNT(*) FROM products)
+FROM (SELECT id,ROW_NUMBER() OVER(ORDER BY id DESC)-1 pos FROM products) ranks
+WHERE MOD(pos,100)=0;
+SELECT COUNT(*),MAX(total) FROM perf_anchor;
+EXPLAIN ANALYZE SELECT * FROM products WHERE id<=213354 ORDER BY id DESC LIMIT 100;

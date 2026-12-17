@@ -1,0 +1,9 @@
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/ec_order?connectTimeout=3000&socketTimeout=10000&connectionTimeZone=UTC
+    username: ec_order
+    password: ${EC_ORDER_PASSWORD}
+  flyway:
+    locations: classpath:db/detail,classpath:db/migration,classpath:db/mysql

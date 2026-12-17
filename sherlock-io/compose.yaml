@@ -1,0 +1,30 @@
+name: sherlock-io
+services:
+  dashboard:
+    build: .
+    networks: [default, database]
+    restart: unless-stopped
+    environment:
+      DOCKER_TARGETS: "true"
+      STORAGE: /data/metrics.db
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_USER: ${REDIS_USER:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      MYSQL_HOST: ${MYSQL_HOST:-inventory-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-inventory}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD-inventory-local}
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - samples:/data
+networks:
+  database:
+    external: true
+    name: commerce-lab-experiments_default
+  default:
+    external: true
+    name: commerce-lab_default
+volumes:
+  samples:

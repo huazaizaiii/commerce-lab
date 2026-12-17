@@ -1,0 +1,5 @@
+ALTER TABLE stock ADD COLUMN warehouse_code VARCHAR(32) NOT NULL DEFAULT 'MAIN';
+ALTER TABLE stock ADD COLUMN reserved_quantity INT NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0);
+ALTER TABLE stock ADD COLUMN reorder_point INT NOT NULL DEFAULT 0 CHECK (reorder_point >= 0);
+ALTER TABLE stock ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE stock ADD COLUMN updated_at BIGINT;

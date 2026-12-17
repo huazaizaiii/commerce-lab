@@ -1,0 +1,7 @@
+# Enable the measured product detail read path explicitly with mysql,detail.
+lab:
+  catalog:
+    cache-enabled: true
+    max-detail-reads: 12
+    local-capacity: 4096
+    local-ttl-ms: 2000

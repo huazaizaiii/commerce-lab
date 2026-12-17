@@ -1,0 +1,9 @@
+**/target
+**/data
+**/.idea
+
+.env
+
+.local-history
+scripts/detail-pairs/.build
+**/performance-test

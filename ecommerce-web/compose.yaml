@@ -1,0 +1,12 @@
+name: ecommerce-web
+
+services:
+  ecommerce-web:
+    build: .
+    ports:
+      - "127.0.0.1:5173:8080"
+
+networks:
+  default:
+    external: true
+    name: ${COMMERCE_API_NETWORK:-commerce-lab_default}

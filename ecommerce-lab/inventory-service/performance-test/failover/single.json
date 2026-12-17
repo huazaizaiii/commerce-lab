@@ -1,0 +1,80 @@
+{
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T23:14:37.910049+08:00",
+  "Elapsed": 9.000340042,
+  "Count": 9000,
+  "Success": 3010,
+  "Active": 0,
+  "P50": 0,
+  "P95": 2,
+  "P99": 3,
+  "Codes": {
+   "200": 3010,
+   "503": 5990
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 1,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 1000,
+    "Failed": 990
+   },
+   {
+    "Second": 4,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 5,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 6,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 7,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 8,
+    "Count": 1000,
+    "Failed": 1000
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 0,
+   "Target": "http://127.0.0.1:18381/inventory/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 32,
+   "Rate": 1000,
+   "Seconds": 9,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "signalTime": 3.002126,
+ "sha256": "e965ade4292b7060806f849c33fa1d60b0ac5c53e067f806acc3ffe9f0e17181",
+ "mode": "single"
+}

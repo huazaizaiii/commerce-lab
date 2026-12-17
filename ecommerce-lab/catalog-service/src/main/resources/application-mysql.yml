@@ -1,0 +1,11 @@
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/ec_catalog?connectTimeout=3000&socketTimeout=10000&connectionTimeZone=UTC
+    username: ec_catalog
+    password: ${EC_CATALOG_PASSWORD}
+  flyway:
+    locations: classpath:db/detail,classpath:db/mysql

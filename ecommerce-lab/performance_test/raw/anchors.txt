@@ -1,0 +1,4 @@
+COUNT(*)	MAX(total)
+12133	1213254
+EXPLAIN
+-> Limit: 100 row(s)  (cost=84909 rows=100) (actual time=0.0573..0.106 rows=100 loops=1)\n    -> Filter: (products.id <= 213354)  (cost=84909 rows=423534) (actual time=0.0487..0.093 rows=100 loops=1)\n        -> Index range scan on products using PRIMARY over (id <= 213354) (reverse)  (cost=84909 rows=423534) (actual time=0.0374..0.0726 rows=100 loops=1)\n

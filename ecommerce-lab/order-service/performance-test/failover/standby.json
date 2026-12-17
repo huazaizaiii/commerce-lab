@@ -1,0 +1,80 @@
+{
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T23:14:14.506148+08:00",
+  "Elapsed": 9.00106375,
+  "Count": 9000,
+  "Success": 8950,
+  "Active": 0,
+  "P50": 0,
+  "P95": 2,
+  "P99": 3,
+  "Codes": {
+   "200": 8950,
+   "503": 50
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 1,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 1000,
+    "Failed": 50
+   },
+   {
+    "Second": 4,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 5,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 6,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 7,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 8,
+    "Count": 1000,
+    "Failed": 0
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 0,
+   "Target": "http://127.0.0.1:18381/orders/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 32,
+   "Rate": 1000,
+   "Seconds": 9,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "signalTime": 3.002049708,
+ "sha256": "3a9e42e6c07aa11960b603f4bb254082bc4d16d8d71adbe70044cab31bf84cf7",
+ "mode": "standby"
+}

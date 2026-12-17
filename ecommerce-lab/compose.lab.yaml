@@ -1,0 +1,107 @@
+name: commerce-lab-experiments
+
+x-inventory: &inventory
+  image: commerce-lab-inventory:experiment
+  build:
+    context: .
+    args:
+      SERVICE: inventory-service
+  restart: unless-stopped
+  environment:
+    LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+    SPRING_DATASOURCE_URL: jdbc:mysql://inventory-mysql:3306/inventory?connectTimeout=1000&socketTimeout=4000
+    SPRING_DATASOURCE_USERNAME: inventory
+    SPRING_DATASOURCE_PASSWORD: inventory-local
+  depends_on:
+    inventory-mysql:
+      condition: service_healthy
+
+services:
+  inventory-mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root-local
+      MYSQL_DATABASE: inventory
+      MYSQL_USER: inventory
+      MYSQL_PASSWORD: inventory-local
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uinventory -pinventory-local inventory -Nse 'SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - inventory-mysql-data:/var/lib/mysql
+    restart: unless-stopped
+
+  inventory-a:
+    <<: *inventory
+  inventory-b:
+    <<: *inventory
+
+  inventory-gateway:
+    image: haproxy:3.0-alpine
+    ports:
+      - "127.0.0.1:8084:8084"
+    volumes:
+      - ./deploy/inventory-haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on: [inventory-a, inventory-b]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+
+  catalog-service:
+    build:
+      context: .
+      args:
+        SERVICE: catalog-service
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+      SPRING_PROFILES_ACTIVE: h2
+      LAB_CATALOG_CACHE_ENABLED: "${LAB_CATALOG_CACHE_ENABLED:-false}"
+      SPRING_DATA_REDIS_HOST: redis
+    volumes:
+      - catalog-data:/app/data
+
+  order-mysql:
+    profiles: ["order-mysql"]
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root-local
+      MYSQL_DATABASE: ordering
+      MYSQL_USER: ordering
+      MYSQL_PASSWORD: ordering-local
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uordering -pordering-local ordering -Nse 'SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - order-mysql-data:/var/lib/mysql
+
+  order-service:
+    profiles: ["order-mysql"]
+    build:
+      context: .
+      args:
+        SERVICE: order-service
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
+      SPRING_PROFILES_ACTIVE: mysql
+      SPRING_DATASOURCE_URL: jdbc:mysql://order-mysql:3306/ordering?connectTimeout=1000&socketTimeout=4000
+      SPRING_DATASOURCE_USERNAME: ordering
+      SPRING_DATASOURCE_PASSWORD: ordering-local
+    depends_on:
+      order-mysql:
+        condition: service_healthy
+
+volumes:
+  inventory-mysql-data:
+  order-mysql-data:
+  catalog-data:

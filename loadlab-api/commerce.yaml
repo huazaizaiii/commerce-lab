@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      LOADLAB_COMMERCE: "1"
+    networks: [default, commerce]
+networks:
+  commerce:
+    external: true
+    name: commerce-lab_default

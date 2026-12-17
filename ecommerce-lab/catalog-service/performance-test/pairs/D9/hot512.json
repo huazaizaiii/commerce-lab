@@ -1,0 +1,79 @@
+{
+ "label": "hot512",
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T23:10:06.876932+08:00",
+  "Elapsed": 3.00422125,
+  "Count": 145296,
+  "Success": 145280,
+  "Active": 0,
+  "P50": 7,
+  "P95": 17,
+  "P99": 27,
+  "Codes": {
+   "200": 145280,
+   "网络错误": 16
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 50719,
+    "Failed": 16
+   },
+   {
+    "Second": 1,
+    "Count": 46384,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 47691,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 502,
+    "Failed": 0
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 1,
+   "Target": "http://127.0.0.1:18381/products/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 512,
+   "Rate": 0,
+   "Seconds": 3,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "before": {
+  "acquire_count": 1001.0,
+  "acquire_sum": 0.020730415,
+  "sql_count": 1001.0,
+  "sql_sum": 2.519280569,
+  "hikaricp_connections_max": 10.0,
+  "http_count": 829866.0,
+  "http_sum": 136.823282477,
+  "jvm_gc_pause_seconds_sum": 0.042,
+  "pairs_bloom_build_ms": 775.527833,
+  "pairs_filtered_total": 1.0,
+  "pairs_local_total": 816360.0
+ },
+ "after": {
+  "acquire_count": 1001.0,
+  "acquire_sum": 0.020730415,
+  "sql_count": 1001.0,
+  "sql_sum": 2.519280569,
+  "hikaricp_connections_max": 10.0,
+  "http_count": 975146.0,
+  "http_sum": 143.729444955,
+  "jvm_gc_pause_seconds_sum": 0.042,
+  "pairs_bloom_build_ms": 775.527833,
+  "pairs_filtered_total": 1.0,
+  "pairs_local_total": 960249.0
+ }
+}

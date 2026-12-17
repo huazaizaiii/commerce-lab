@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><title>Commerce Lab · 商品压测记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162f46;background:#f2f5f9;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#10243a;color:white;padding:20px 4%;display:flex;align-items:center;gap:18px;font-size:18px}
+header strong{color:#71ebc8}header span{margin-left:auto;font-size:14px;color:#c3d5e4}
+main{width:93%;max-width:1470px;margin:auto}nav,.kpis,.panels,.heading{display:flex;gap:14px;align-items:stretch}
+nav{gap:6px;margin:22px 0}a{padding:10px 12px;text-decoration:none;border-radius:8px;color:#51667c;font-weight:600;font-size:14px}
+a.sel{background:#1463ce;color:white}h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 16px}
+.heading{align-items:center;justify-content:space-between;margin-bottom:18px}.heading small{font:14px ui-monospace,monospace}
+section{flex:1;border:1px solid #dae3ec;border-radius:14px;padding:20px;background:white;margin-bottom:16px}
+small,p{font-size:14px;color:#5f758c;margin:0}.kpis b{font-size:32px;display:block;margin:7px 0}
+table{border-collapse:collapse;text-align:right;width:100%;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid #eaf0f5}
+th{color:#627790;font-weight:500;background:#f2f6fa;font-size:13px}td:first-child,th:first-child{text-align:left}
+tr.win{background:#e3f8f2;color:#006954;font-weight:bold}.bar{display:flex;align-items:center;gap:8px}.bar i{display:block;background:#639ce7;height:10px;border-radius:3px}
+.win i{background:#08a481}.panels>section:first-child{flex:1.5}.panels>section:last-child{flex:1}
+.note{margin-top:18px;line-height:1.75}code{font:13px monospace;color:#1265b2}
+#meta{margin-top:10px;color:#61758a;font-size:13px}#hint{padding:12px 16px;background:#eef6ff;color:#235289;border-radius:7px}
+@media(max-width:1000px){.panels,.kpis{display:block}nav{flex-wrap:wrap}section{overflow-x:auto}.heading{flex-wrap:wrap}}
+</style>
+<header><strong>Commerce Lab</strong>商品服务 / 性能实验<span>MySQL 8.4　·　1,213,254 条商品　·　延迟 20 ms</span></header>
+<main><nav></nav><div class="heading"><h1></h1><small>GET /products/page?page=10000&amp;size=100</small></div>
+<div class="kpis"></div><div class="panels"><section><h2>并发阶梯　<small>有效 QPS / 成功请求延迟（ms）</small></h2>
+<table><thead><tr><th>并发</th><th>轮数</th><th style="width:34%;text-align:left">有效 QPS</th><th>P50</th><th>P95</th><th>P99</th><th>有效率</th></tr></thead><tbody id="curve"></tbody></table>
+<p class="note">绿色行为复测中位轮。超时、错误和降级响应不计入有效吞吐。每个并发数取一轮结果，不能将不同行的吞吐和延迟组合使用。</p></section>
+<section><h2>峰值复测　<small>相同并发，三轮实测</small></h2><table><thead><tr><th>开始时间</th><th>请求</th><th>有效 QPS</th><th>P95 ms</th></tr></thead><tbody id="runs"></tbody></table>
+<h2 style="margin-top:24px">商品 CRUD　<small>各自实测最高点</small></h2><table><thead><tr><th>动作</th><th>并发</th><th>QPS</th><th>平均 ms</th><th>P95 ms</th></tr></thead><tbody id="crud"></tbody></table>
+<p id="hint" class="note"></p>
+</section></div><div id="meta"></div></main>
+<script src="samples.js"></script>
+<script>
+const $=id=>document.querySelector(id),fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const labels=['原始','索引','SQL','池配置','Redis','缓存保护','限流降级','多级缓存']
+function draw(){
+ const i=Number(location.hash.slice(1))||0,s=samples[i]||samples[0],b=s.best
+ $('nav').innerHTML=samples.map((a,k)=>'<a class="'+(i===k?'sel':'')+'" href="#'+k+'">V'+k+' '+labels[k]+'</a>').join('')
+ $('h1').textContent='V'+i+'　'+s.name
+ const change=i?((b.qps/samples[i-1].best.qps-1)*100).toFixed(1)+'%':'原始基线'
+ $('.kpis').innerHTML=[['复测有效 QPS',fmt(b.qps),'较上阶段　'+change],['对应并发',b.c,'本轮有效请求　'+b.ok+' / '+b.n],['平均延迟',fmt(b.avg)+' ms','P50　'+fmt(b.p50)+' ms'],['P95 延迟',fmt(b.p95)+' ms','P99　'+fmt(b.p99)+' ms']].map(([a,v,c])=>'<section><small>'+a+'</small><b>'+v+'</b><p>'+c+'</p></section>').join('')
+ const max=Math.max(...s.curve.map(r=>r.qps))
+ $('#curve').innerHTML=s.curve.map(r=>'<tr class="'+(r.c===b.c?'win':'')+'"><td>'+r.c+'</td><td>'+r.reps+'</td><td><div class="bar"><i style="width:'+60*r.qps/max+'%"></i>'+fmt(r.qps)+'</div></td><td>'+fmt(r.p50)+'</td><td>'+fmt(r.p95)+'</td><td>'+fmt(r.p99)+'</td><td>'+fmt(100*r.ok/r.n)+'%</td></tr>').join('')
+ $('#runs').innerHTML=s.pages.filter(r=>r.c===b.c).map(r=>'<tr class="'+(r.start===b.start?'win':'')+'"><td>'+r.start.slice(11,19)+'</td><td>'+r.n+'</td><td>'+fmt(r.qps)+'</td><td>'+fmt(r.p95)+'</td></tr>').join('')
+ $('#crud').innerHTML=Object.values(s.crudpeaks).map((r,k)=>'<tr><td>'+['POST 新增','GET 详情','PUT 修改','DELETE 删除'][k]+'</td><td>'+r.c+'</td><td>'+fmt(r.qps)+'</td><td>'+fmt(r.avg)+'</td><td>'+fmt(r.p95)+'</td></tr>').join('')
+ $('#hint').textContent='单轮最高有效吞吐 '+fmt(s.single.qps)+' QPS，并发 '+s.single.c+'，P95 '+fmt(s.single.p95)+' ms。主指标取初筛前两档零失败并发各三轮的中位结果，再选较高者。'
+ $('#meta').textContent=b.start.slice(0,10)+'　Asia/Shanghai　·　原始记录 raw/v'+i+'.jsonl 与 raw/crud-'+i+'.jsonl　·　Go 闭环压测，超时 3 秒'
+}
+window.onhashchange=draw;draw()
+</script></html>

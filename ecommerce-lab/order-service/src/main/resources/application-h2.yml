@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/order
+    username: sa
+    password: ""
+  flyway:
+    locations: classpath:db/detail,classpath:db/migration,classpath:db/h2

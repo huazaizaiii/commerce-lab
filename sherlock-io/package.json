@@ -1,0 +1,1 @@
+{"name":"sherlock-io","private":true,"scripts":{"test":"node --test"},"dependencies":{"ioredis":"^6.2.0","mysql2":"^3.27.0"}}

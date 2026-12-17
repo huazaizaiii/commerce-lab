@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: inventory-service
+  profiles:
+    default: mysql
+  datasource:
+    hikari:
+      maximum-pool-size: 16
+      connection-timeout: 1000
+  data:
+    redis:
+      repositories:
+        enabled: false
+      connect-timeout: 200ms
+      timeout: 200ms
+  flyway:
+    locations: classpath:db/detail,classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true
+  address: 127.0.0.1
+  port: 8083
+  shutdown: graceful
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    redis:
+      enabled: false
+  server:
+    port: ${METRICS_PORT:9083}
+    address: ${METRICS_ADDRESS:127.0.0.1}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      slo:
+        http.server.requests: 1ms,2ms,5ms,10ms,20ms,50ms,100ms,200ms,300ms,500ms,1s,2s,5s,10s,30s

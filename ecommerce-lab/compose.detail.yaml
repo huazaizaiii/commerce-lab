@@ -1,0 +1,13 @@
+x-detail: &detail
+  SPRING_PROFILES_ACTIVE: mysql,detail
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_DATABASE: "2"
+  LAB_API_DELAY_MS: "0"
+
+services:
+  catalog-service:
+    environment: *detail
+  order-service:
+    environment: *detail
+  inventory-service:
+    environment: *detail

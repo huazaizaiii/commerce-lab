@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS products (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    price_cents BIGINT NOT NULL CHECK (price_cents > 0)
+);

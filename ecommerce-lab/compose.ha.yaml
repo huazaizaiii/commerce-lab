@@ -1,0 +1,71 @@
+x-backup: &backup
+  restart: unless-stopped
+  networks: [default, database]
+
+x-env: &env
+  SPRING_PROFILES_ACTIVE: mysql,detail
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_DATABASE: "2"
+  LAB_API_DELAY_MS: "0"
+  METRICS_ADDRESS: 0.0.0.0
+  MYSQL_HOST: inventory-mysql
+
+services:
+  catalog-service:
+    networks:
+      default:
+        aliases: [catalog-primary]
+      database: {}
+  catalog-standby:
+    <<: *backup
+    build:
+      context: .
+      args:
+        SERVICE: catalog-service
+    environment:
+      <<: *env
+      EC_CATALOG_PASSWORD: ${EC_CATALOG_PASSWORD:?Run scripts/setup_mysql.py}
+  order-service:
+    networks:
+      default:
+        aliases: [order-primary]
+      database: {}
+  order-standby:
+    <<: *backup
+    build:
+      context: .
+      args:
+        SERVICE: order-service
+    environment:
+      <<: *env
+      EC_ORDER_PASSWORD: ${EC_ORDER_PASSWORD:?Run scripts/setup_mysql.py}
+  inventory-service:
+    networks:
+      default:
+        aliases: [inventory-primary]
+      database: {}
+  inventory-standby:
+    <<: *backup
+    build:
+      context: .
+      args:
+        SERVICE: inventory-service
+    environment:
+      <<: *env
+      EC_INVENTORY_PASSWORD: ${EC_INVENTORY_PASSWORD:?Run scripts/setup_mysql.py}
+  detail-gateway:
+    image: public.ecr.aws/docker/library/haproxy:3.0-alpine
+    restart: unless-stopped
+    volumes:
+      - ./deploy/detail-haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      default: {}
+      entry:
+        aliases: [catalog-service, order-service, inventory-service]
+    ports:
+      - "127.0.0.1:18091:8081"
+      - "127.0.0.1:18092:8082"
+      - "127.0.0.1:18093:8083"
+
+networks:
+  entry: {}

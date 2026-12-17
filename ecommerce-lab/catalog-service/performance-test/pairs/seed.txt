@@ -1,0 +1,4 @@
+VERSION()	COUNT(*)	MIN(id)	MAX(id)
+8.4.13	1213254	1	1213254
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	products	NULL	const	PRIMARY	PRIMARY	8	const	1	100.00	NULL

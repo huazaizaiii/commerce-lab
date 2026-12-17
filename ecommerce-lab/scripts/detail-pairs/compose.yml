@@ -1,0 +1,21 @@
+name: ec-detail-pairs
+services:
+  db:
+    image: mysql:8.4
+    cpus: 3
+    mem_limit: 2304m
+    command: ["--innodb-buffer-pool-size=1024M","--innodb-redo-log-capacity=512M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: perf-only-local
+      MYSQL_DATABASE: ec_pairs
+      MYSQL_USER: ec_pairs
+      MYSQL_PASSWORD: perf-only-local
+    ports: ["127.0.0.1:23326:3306"]
+    healthcheck:
+      test: ["CMD","mysql","-uec_pairs","-pperf-only-local","ec_pairs","-e","SELECT 1"]
+      interval: 2s
+      retries: 40
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
+    ports: ["127.0.0.1:26399:6379"]

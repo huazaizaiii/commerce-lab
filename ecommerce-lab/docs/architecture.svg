@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 808" width="1120" height="808" role="img" aria-labelledby="title desc">
+<title id="title">Commerce Lab 三服务部署与依赖</title>
+<desc id="desc">Web 或 LoadLab 直连三个服务，也可经 HAProxy 访问主备实例。每个实例嵌入公共模块，有独立本地缓存。三个服务共用 Redis 和同一 MySQL 实例下的三个业务库。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#647b97"/></marker>
+  <style>
+    text {font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#132f49;text-anchor:middle;font-size:17px}
+    .title {font-size:28px;font-weight:700;text-anchor:start}
+    .label {font-size:15px;fill:#506581}
+    .h {font-size:20px;font-weight:650}
+    .line {stroke:#647b97;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    .edge {stroke:#92a8be;stroke-width:1.6;fill:none}
+    .optional {stroke-dasharray:7 5}
+    .box {fill:#fff;stroke:#cedcea;stroke-width:1.5}
+    .app {fill:#eef5ff;stroke:#bad1ef;stroke-width:1.5}
+    .green {fill:#067464}
+  </style>
+</defs>
+<rect width="1120" height="808" fill="#f7f9fc" rx="14"/>
+<text x="40" y="48" class="title">Commerce Lab · 三服务架构</text>
+<path d="M745 41h42" class="line"/><text x="850" y="46" class="label">直接访问</text>
+<path d="M920 41h42" class="line optional"/><text x="1024" y="46" class="label">可选主备</text>
+<rect x="40" y="78" width="480" height="88" rx="12" class="box"/>
+<text x="280" y="114" class="h">React 管理台 · Nginx / LoadLab</text>
+<text x="280" y="143" class="label">按路径转发或直接发起 HTTP 请求</text>
+<rect x="600" y="78" width="480" height="88" rx="12" fill="#fff7ea" stroke="#ebbe76"/>
+<text x="840" y="114" class="h">HAProxy · 主备探活与切换</text>
+<text x="840" y="143" class="label">宿主机入口 18091 / 18092 / 18093</text>
+<path d="M520 122H600" class="line optional"/>
+<path d="M280 166V201H550" class="edge"/>
+<path d="M840 166V201H550" class="edge optional"/>
+<path d="M202 201H918" class="edge"/>
+<path d="M202 201V234" class="line"/><path d="M560 201V234" class="line"/><path d="M918 201V234" class="line"/>
+<g transform="translate(202,236)">
+<rect x="-162" width="324" height="142" class="app" rx="12"/>
+<text y="36" class="h">商品 · catalog-service</text>
+<text y="70">GET /products/{id}</text>
+<text y="101" class="label">业务 8081　管理 9081</text>
+<text y="126" class="label">API → 查询 / 命令 → 仓储</text>
+<path d="M0 142V171" class="line"/></g>
+<g transform="translate(560,236)">
+<rect x="-162" width="324" height="142" class="app" rx="12"/>
+<text y="36" class="h">订单 · order-service</text>
+<text y="70">GET /orders/{id}</text>
+<text y="101" class="label">业务 8082　管理 9082</text>
+<text y="126" class="label">API → 查询 / 命令 → 仓储</text>
+<path d="M0 142V171" class="line"/></g>
+<g transform="translate(918,236)">
+<rect x="-162" width="324" height="142" class="app" rx="12"/>
+<text y="36" class="h">库存 · inventory-service</text>
+<text y="70">GET /inventory/{productId}</text>
+<text y="101" class="label">业务 8083　管理 9083</text>
+<text y="126" class="label">API → 查询 / 命令 → 仓储</text>
+<path d="M0 142V171" class="line"/></g>
+<rect x="40" y="408" width="1040" height="132" rx="12" class="box"/>
+<text x="560" y="440" class="h">每个服务 JVM 内部 · 共享代码，实例独立</text>
+<rect x="60" y="457" width="285" height="62" rx="8" fill="#edf2f7"/>
+<text x="202" y="482">api-baseline</text><text x="202" y="505" class="label">请求阶段指标与模拟延迟</text>
+<rect x="365" y="457" width="390" height="62" rx="8" fill="#ddf5ec"/>
+<text x="560" y="482" class="green">detail-cache · Caffeine L1</text><text x="560" y="505" class="label">同键合并、熔断、回源隔离与失效补偿</text>
+<rect x="775" y="457" width="285" height="62" rx="8" fill="#edf2f7"/>
+<text x="917" y="482">JDBC / HikariCP</text><text x="917" y="505" class="label">各自的仓储与数据库账号</text>
+<path d="M267 540V592" class="line"/><path d="M804 540V592" class="line"/>
+<rect x="40" y="594" width="454" height="126" rx="12" fill="#e5f7f0" stroke="#9bd7bd"/>
+<text x="267" y="629" class="h green">Redis · DB 2</text>
+<text x="267" y="662">共享 L2、布隆位图与单键租约</text>
+<text x="267" y="692" class="label">按表名隔离键空间，保存失效记录</text>
+<rect x="528" y="594" width="552" height="126" rx="12" class="box"/>
+<text x="804" y="629" class="h">MySQL · 同一实例，三个业务库</text>
+<text x="804" y="662">ec_catalog　/　ec_order　/　ec_inventory</text>
+<text x="804" y="692" class="label">各库保存业务数据及 detail_outbox 失效事件</text>
+<text x="560" y="770" class="label">图示为 detail 模式。默认基线直查数据库，monolith-baseline 单独用于实验对照。</text>
+</svg>

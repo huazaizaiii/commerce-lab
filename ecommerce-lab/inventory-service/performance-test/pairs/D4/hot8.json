@@ -1,0 +1,72 @@
+{
+ "label": "hot8",
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T22:56:03.359318+08:00",
+  "Elapsed": 3.001144167,
+  "Count": 16379,
+  "Success": 16379,
+  "Active": 0,
+  "P50": 1,
+  "P95": 2,
+  "P99": 6,
+  "Codes": {
+   "200": 16379
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 4915,
+    "Failed": 0
+   },
+   {
+    "Second": 1,
+    "Count": 4988,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 6466,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 10,
+    "Failed": 0
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 1,
+   "Target": "http://127.0.0.1:18381/inventory/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 8,
+   "Rate": 0,
+   "Seconds": 3,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "before": {
+  "acquire_count": 1002.0,
+  "acquire_sum": 2.684019039,
+  "sql_count": 1002.0,
+  "sql_sum": 2.977895388,
+  "hikaricp_connections_max": 16.0,
+  "http_count": 22180.0,
+  "http_sum": 189.277941073,
+  "jvm_gc_pause_seconds_sum": 0.015
+ },
+ "after": {
+  "acquire_count": 1002.0,
+  "acquire_sum": 2.684019039,
+  "sql_count": 1002.0,
+  "sql_sum": 2.977895388,
+  "hikaricp_connections_max": 16.0,
+  "http_count": 38559.0,
+  "http_sum": 207.151385173,
+  "jvm_gc_pause_seconds_sum": 0.015
+ }
+}

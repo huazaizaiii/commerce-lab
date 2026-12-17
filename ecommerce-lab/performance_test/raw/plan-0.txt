@@ -1,0 +1,6 @@
+EXPLAIN
+-> Count rows in products  (actual time=73.8..73.8 rows=1 loops=1)\n
+EXPLAIN
+-> Limit/Offset: 100/999900 row(s)  (cost=86668 rows=100) (actual time=309..309 rows=100 loops=1)\n    -> Index scan on products using PRIMARY (reverse)  (cost=86668 rows=1e+6) (actual time=0.072..281 rows=1e+6 loops=1)\n
+EXPLAIN
+-> Limit: 100 row(s)  (cost=123682 rows=100) (actual time=481..481 rows=100 loops=1)\n    -> Sort: products.price_cents DESC, products.id DESC, limit input to 100 row(s) per chunk  (cost=123682 rows=1.2e+6) (actual time=481..481 rows=100 loops=1)\n        -> Table scan on products  (cost=123682 rows=1.2e+6) (actual time=0.0261..307 rows=1.21e+6 loops=1)\n

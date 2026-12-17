@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: catalog-service
+  profiles:
+    default: mysql
+  data:
+    redis:
+      repositories:
+        enabled: false
+      connect-timeout: 200ms
+      timeout: 200ms
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+  tomcat:
+    mbeanregistry:
+      enabled: true
+  address: 127.0.0.1
+  port: 8081
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    redis:
+      enabled: false
+  server:
+    port: ${METRICS_PORT:9081}
+    address: ${METRICS_ADDRESS:127.0.0.1}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      slo:
+        http.server.requests: 1ms,2ms,5ms,10ms,20ms,50ms,100ms,200ms,300ms,500ms,1s,2s,5s,10s,30s
+
+lab:
+  detail:
+    enabled: ${lab.catalog.cache-enabled:false}
+    max-reads: ${lab.catalog.max-detail-reads:12}
+    local-capacity: ${lab.catalog.local-capacity:0}
+    local-ttl-ms: ${lab.catalog.local-ttl-ms:2000}

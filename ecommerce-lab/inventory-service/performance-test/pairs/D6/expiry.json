@@ -1,0 +1,106 @@
+{
+ "label": "expiry",
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T23:02:16.205026+08:00",
+  "Elapsed": 9.001112083,
+  "Count": 128485,
+  "Success": 128485,
+  "Active": 0,
+  "P50": 1,
+  "P95": 4,
+  "P99": 10,
+  "Codes": {
+   "200": 128485
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 13878,
+    "Failed": 0
+   },
+   {
+    "Second": 1,
+    "Count": 14931,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 16711,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 16979,
+    "Failed": 0
+   },
+   {
+    "Second": 4,
+    "Count": 10672,
+    "Failed": 0
+   },
+   {
+    "Second": 5,
+    "Count": 15273,
+    "Failed": 0
+   },
+   {
+    "Second": 6,
+    "Count": 13354,
+    "Failed": 0
+   },
+   {
+    "Second": 7,
+    "Count": 14177,
+    "Failed": 0
+   },
+   {
+    "Second": 8,
+    "Count": 12478,
+    "Failed": 0
+   },
+   {
+    "Second": 9,
+    "Count": 32,
+    "Failed": 0
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 1,
+   "Target": "http://127.0.0.1:18381/inventory/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 32,
+   "Rate": 0,
+   "Seconds": 9,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "before": {
+  "acquire_count": 1006.0,
+  "acquire_sum": 0.416089713,
+  "sql_count": 1006.0,
+  "sql_sum": 3.876981695,
+  "hikaricp_connections_max": 16.0,
+  "http_count": 438316.0,
+  "http_sum": 1475.765347371,
+  "jvm_gc_pause_seconds_sum": 0.054,
+  "pairs_bloom_build_ms": 721.153916,
+  "pairs_filtered_total": 1.0
+ },
+ "after": {
+  "acquire_count": 2006.0,
+  "acquire_sum": 0.672245258,
+  "sql_count": 2006.0,
+  "sql_sum": 6.220454526,
+  "hikaricp_connections_max": 16.0,
+  "http_count": 566801.0,
+  "http_sum": 1657.680746778,
+  "jvm_gc_pause_seconds_sum": 0.054,
+  "pairs_bloom_build_ms": 721.153916,
+  "pairs_filtered_total": 1.0
+ }
+}

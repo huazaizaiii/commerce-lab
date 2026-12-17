@@ -1,0 +1,73 @@
+{
+ "label": "hot512",
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T22:49:31.340668+08:00",
+  "Elapsed": 3.086661875,
+  "Count": 18598,
+  "Success": 18588,
+  "Active": 0,
+  "P50": 57,
+  "P95": 221,
+  "P99": 355,
+  "Codes": {
+   "200": 18588,
+   "网络错误": 10
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 5928,
+    "Failed": 10
+   },
+   {
+    "Second": 1,
+    "Count": 6054,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 6104,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 512,
+    "Failed": 0
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 1,
+   "Target": "http://127.0.0.1:18381/products/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 512,
+   "Rate": 0,
+   "Seconds": 3,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "before": {
+  "acquire_count": 105008.0,
+  "acquire_sum": 1262.363721729,
+  "sql_count": 105008.0,
+  "sql_sum": 180.496418895,
+  "hikaricp_connections_max": 10.0,
+  "http_count": 105008.0,
+  "http_sum": 1473.9810110929998,
+  "jvm_gc_pause_seconds_sum": 0.015
+ },
+ "after": {
+  "acquire_count": 123596.0,
+  "acquire_sum": 1827.733830462,
+  "sql_count": 123596.0,
+  "sql_sum": 208.432932585,
+  "hikaricp_connections_max": 10.0,
+  "http_count": 123596.0,
+  "http_sum": 2070.0525281180003,
+  "jvm_gc_pause_seconds_sum": 0.015
+ }
+}

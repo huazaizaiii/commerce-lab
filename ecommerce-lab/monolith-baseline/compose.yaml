@@ -1,0 +1,46 @@
+x-api: &api
+  image: ecommerce-lab:local
+  restart: unless-stopped
+  environment:
+    SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ecommerce?connectTimeout=2000&socketTimeout=4000&rewriteBatchedStatements=true
+    SPRING_DATASOURCE_USERNAME: ecommerce
+    SPRING_DATASOURCE_PASSWORD: ecommerce-local
+    SPRING_SQL_INIT_MODE: never
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root-local
+      MYSQL_DATABASE: ecommerce
+      MYSQL_USER: ecommerce
+      MYSQL_PASSWORD: ecommerce-local
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uecommerce -pecommerce-local ecommerce -Nse 'SELECT id FROM products WHERE id=1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+  api-a:
+    <<: *api
+    build: .
+  api-b:
+    <<: *api
+    pull_policy: never
+  gateway:
+    image: haproxy:3.0-alpine
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./deploy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on: [api-a, api-b]
+
+volumes:
+  mysql-data:

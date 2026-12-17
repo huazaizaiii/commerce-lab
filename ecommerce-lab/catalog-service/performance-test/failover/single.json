@@ -1,0 +1,85 @@
+{
+ "loadlab": {
+  "State": "done",
+  "Started": "2026-12-16T23:13:03.099068+08:00",
+  "Elapsed": 9.00135475,
+  "Count": 8950,
+  "Success": 2950,
+  "Active": 0,
+  "P50": 0,
+  "P95": 2,
+  "P99": 12,
+  "Codes": {
+   "200": 2950,
+   "503": 6000
+  },
+  "Series": [
+   {
+    "Second": 0,
+    "Count": 940,
+    "Failed": 0
+   },
+   {
+    "Second": 1,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 2,
+    "Count": 1000,
+    "Failed": 0
+   },
+   {
+    "Second": 3,
+    "Count": 1000,
+    "Failed": 990
+   },
+   {
+    "Second": 4,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 5,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 6,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 7,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 8,
+    "Count": 1000,
+    "Failed": 1000
+   },
+   {
+    "Second": 9,
+    "Count": 10,
+    "Failed": 10
+   }
+  ],
+  "Config": {
+   "Seed": 0,
+   "Start": 0,
+   "Target": "http://127.0.0.1:18381/products/{{id}}",
+   "Method": "GET",
+   "Body": "",
+   "Workers": 32,
+   "Rate": 1000,
+   "Seconds": 9,
+   "Limit": 0,
+   "Timeout": 3000,
+   "Range": 1000
+  }
+ },
+ "signalTime": 3.002574709,
+ "sha256": "39f5845b0a74907d0c01068d0b6aecb6acf0daf6dad0004422364f8e4e4ead30",
+ "mode": "single"
+}

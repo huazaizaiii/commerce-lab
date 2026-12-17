@@ -1,0 +1,8 @@
+target/
+.idea/
+__pycache__/
+/data/
+
+.env
+
+/.local-history/
