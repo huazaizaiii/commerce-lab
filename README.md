@@ -22,6 +22,17 @@
 - **写路径**。在同一事务提交业务变更与 Outbox 事件，提交后尝试失效缓存，失败时后台重放。实例间异步失效，短时间内仍可能读到旧值。
 - **可用性边界**。当前网关用 HAProxy 主动检查就绪状态，支持应用实例切换。双实例共享宿主机、MySQL 和 Redis，仍存在单点故障。默认配置保留无缓存基线，需手动启用优化配置。
 
+## 当前可写版本的验证结果
+
+下列检查在本机隔离环境通过。先执行下方构建命令，再进入 `ecommerce-lab`，用 Python 3 运行表中的脚本。除分页检查外需要 Docker。
+
+| 验证脚本 | 本次观测 |
+|---|---|
+| [scripts/verify_paging.py](ecommerce-lab/scripts/verify_paging.py) | 三个服务在独立 H2 内存库通过分页、筛选和总数检查 |
+| [scripts/verify_detail.py](ecommerce-lab/scripts/verify_detail.py) | H2 + Redis 环境下，每个服务分别以 12 个并发请求读取同一冷键，均只触发一次详情查库。暂停与恢复 Redis 后验证回源和缓存失效 |
+| [scripts/verify_detail_gateway.py](ecommerce-lab/scripts/verify_detail_gateway.py) | 使用实际 HAProxy 配置和两个 Nginx 模拟后端，三个路由均通过主实例、备用实例、恢复主实例的切换检查 |
+| [scripts/verify_detail_recovery.py](ecommerce-lab/scripts/verify_detail_recovery.py) | 两个商品服务 JVM 共享临时 MySQL 和 Redis，验证跨实例淘汰。暂停 Redis 后更新价格，再放回旧值，重启应用后验证 Outbox 重放及最新价格 |
+
 ## 五个模块
 
 | 入口 | 功能 |
