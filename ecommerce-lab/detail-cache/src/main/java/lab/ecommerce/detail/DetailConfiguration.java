@@ -38,7 +38,7 @@ public class DetailConfiguration {
                 ? new BloomBuilder(redis, jdbc, bloom, schema.table(), schema.idColumn()) : null;
         var feed = new RedisInvalidations(prefix, bloom, redis, guard, local);
         var outbox = new ChangeOutbox(jdbc);
-        var relay = new OutboxRelay(outbox, feed, metrics);
+        var relay = new OutboxRelay(outbox, feed::publish, metrics);
         var lease = new RedisLease(redis, guard, Duration.ofMillis(settings.leaseMs()));
         var codec = new CacheCodec<>(mapper, schema.type(), settings, metrics);
         var shared = new RedisDetails<>(prefix, redis, guard, lease, codec, bloom, origin, local,

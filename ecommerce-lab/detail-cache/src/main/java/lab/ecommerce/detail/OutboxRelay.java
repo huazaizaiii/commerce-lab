@@ -1,5 +1,7 @@
 package lab.ecommerce.detail;
 
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -7,14 +9,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** At-least-once delivery. Repeating an eviction or setting the same Bloom bits is safe. */
 final class OutboxRelay {
     private final ChangeOutbox outbox;
-    private final RedisInvalidations invalidations;
+    private final Consumer<ChangeOutbox.Event> publish;
     private final DetailMetrics metrics;
-    private final java.util.concurrent.atomic.AtomicLong failures = new java.util.concurrent.atomic.AtomicLong();
+    private final AtomicLong failures = new AtomicLong();
     private volatile long recovered = -1;
 
-    OutboxRelay(ChangeOutbox outbox, RedisInvalidations invalidations, DetailMetrics metrics) {
+    OutboxRelay(ChangeOutbox outbox, Consumer<ChangeOutbox.Event> publish, DetailMetrics metrics) {
         this.outbox = outbox;
-        this.invalidations = invalidations;
+        this.publish = publish;
         this.metrics = metrics;
     }
 
@@ -34,7 +36,7 @@ final class OutboxRelay {
 
     private boolean deliver(ChangeOutbox.Event event, boolean acknowledge) {
         try {
-            invalidations.publish(event);
+            publish.accept(event);
             if (acknowledge) outbox.acknowledge(event);
             return true;
         } catch (RedisGuard.Unavailable | DataAccessException failure) {
@@ -47,10 +49,11 @@ final class OutboxRelay {
     void drain() {
         long before = failures.get();
         var pending = outbox.pending();
-        for (var event : pending) {
+        if (pending.hasMore()) recovered = -1;
+        for (var event : pending.events()) {
             if (!deliver(event, true)) return;
             metrics.count("outbox_replayed");
         }
-        if (pending.size() < 100) recovered = before;
+        if (!pending.hasMore()) recovered = before;
     }
 }

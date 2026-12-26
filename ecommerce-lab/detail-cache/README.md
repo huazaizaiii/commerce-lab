@@ -134,8 +134,8 @@ lab:
 | 文件 | 实现 | 如何使用和排查 |
 |---|---|---|
 | [TransactionalWrites.java](src/main/java/lab/ecommerce/detail/TransactionalWrites.java) | 使用 TransactionTemplate 在同一事务中执行业务 SQL 与事件插入。返回后交给 relay | 在 create、update 查看 mutation 的结果。外层事务存在时加入外层事务，回滚时事件也回滚 |
-| [ChangeOutbox.java](src/main/java/lab/ecommerce/detail/ChangeOutbox.java) | append 写 UUID 事件，pending 按时间及事件 ID 取最早 100 条，acknowledge 按 UUID 删除 | 每个业务库独立一张表。用记录数和最早时间判断积压，不要手动删除待投递事件 |
-| [OutboxRelay.java](src/main/java/lab/ecommerce/detail/OutboxRelay.java) | 无外层事务时立即发布并确认。有外层事务时注册 afterCommit，先发通知，后台再重放并确认。失败时保留记录 | 启动和本实例投递失败后进入恢复状态。成功处理不足一批且失败计数未变化时退出。允许重复投递，不是全局同步屏障 |
+| [ChangeOutbox.java](src/main/java/lab/ecommerce/detail/ChangeOutbox.java) | append 写 UUID 事件，pending 按时间及事件 ID 取最早 100 条，额外读取一条判断积压，acknowledge 按 UUID 删除 | 每个业务库独立一张表。用记录数和最早时间判断积压，不要手动删除待投递事件 |
+| [OutboxRelay.java](src/main/java/lab/ecommerce/detail/OutboxRelay.java) | 无外层事务时立即发布并确认。有外层事务时注册 afterCommit，先发通知，后台再重放并确认。失败时保留记录 | 启动、发现跨批积压或本实例投递失败后进入恢复状态。成功处理最后一批（含恰好 100 条）且失败计数未变化时退出。允许重复投递，不是全局同步屏障 |
 | [RedisInvalidations.java](src/main/java/lab/ecommerce/detail/RedisInvalidations.java) | Lua 删除数据与锁，创建时补位，维护 changes 列表和 revision。各 JVM 独立轮询，跳过自身通知。游标倒退或断档则清空 L1 | publish 在 finally 清除本地键。poll 负责远端变更。列表只保留最近 4096 条。多键 Lua 直接迁移 Cluster 会有跨槽风险 |
 | [DetailMaintenance.java](src/main/java/lab/ecommerce/detail/DetailMaintenance.java) | 启动三个守护线程，按固定延迟分别执行失效轮询 250 ms、Outbox 1 秒和位图检查 5 秒。销毁时关闭调度器 | 首次执行无需等待一个周期。周期从上次执行完成计算，不能把 250 ms 当成强一致上限 |
 | [V3__detail_outbox.sql](src/main/resources/db/detail/V3__detail_outbox.sql) | 创建事件 ID 主键、实体 ID、创建标志、记录时间和时间索引 | 交由 Flyway 管理。事件不包含商品快照，失效后由下一次读取加载最新数据 |
