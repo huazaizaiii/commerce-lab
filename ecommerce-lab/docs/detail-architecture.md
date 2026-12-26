@@ -4,7 +4,7 @@
 
 ## 仓库与模块边界
 
-[返回首页](../../README.md) · [简明架构图](diagrams/architecture.svg) · [缓存读写流程](diagrams/flow.svg)
+[返回首页](../../README.md) · [系统架构图](diagrams/architecture.svg) · [详情读取流程](diagrams/flow.svg) · [写入与重放流程](diagrams/write-flow.svg)
 
 根目录按可单独构建的工程组织。只有 `ecommerce-lab/` 属于 [Maven 聚合工程](../pom.xml)，管理台、压测工具和监控面板拥有各自的构建入口。Java 模块采用 [Maven 标准目录](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)，实现、资源和模块测试分别放在 `src/main/java`、`src/main/resources` 和 `src/test/java`。
 
@@ -110,6 +110,8 @@ flowchart LR
 | 生命周期 | DetailMaintenance | Outbox、按键失效和位图重建分别调度，避免大表扫描阻塞失效任务 |
 
 ## 一致性与运维
+
+对照[读流程](diagrams/flow.svg)和[写流程](diagrams/write-flow.svg)时，注意两个不同的完成时刻。业务事务提交后，新数据已经写入 MySQL。每个 JVM 还要消费失效消息才能清理自己的缓存。恢复状态只作用于本实例，不能据此推断所有实例已经读到新值。
 
 [Flyway V3](../detail-cache/src/main/resources/db/detail/V3__detail_outbox.sql) 在三个业务库各创建 detail_outbox 和一个时间索引。使用已有数据库时应由 Flyway 正常执行迁移，避免跳过 V3。新增的 Outbox 带来数据库写入、成功确认和后台轮询开销。多实例可能重复处理同一事件，删除缓存和补位允许重复执行。定期观察积压与最早事件时间。
 

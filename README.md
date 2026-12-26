@@ -2,7 +2,7 @@
 
 热点请求能减少多少次查库？Redis 不可用时如何限制回源？用商品、订单和库存三个服务，逐项验证缓存、并发保护与故障恢复。
 
-[快速启动](#快速启动) · [实验结果](#实验结果速览) · [详情读写](#详情读写流程) · [三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [构建与测试](#构建与测试)
+[系统架构](#系统架构) · [快速启动](#快速启动) · [实验结果](#实验结果速览) · [详情读写](#详情读写流程) · [三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [构建与测试](#构建与测试)
 
 ## 系统架构
 
@@ -15,6 +15,8 @@
 | [默认基线](ecommerce-lab/compose.yaml) | 详情读写直连数据库，默认注入 20 ms 业务延迟 | 检查 CRUD、分页和基线表现 |
 | [详情缓存](ecommerce-lab/compose.detail.yaml) | Caffeine、Redis、受并发限制的数据库回源 | 检查同键合并、失效与重放 |
 | [主备切换](ecommerce-lab/compose.ha.yaml) | 在缓存配置上增加 HAProxy 和备用应用实例，需经网关访问 | 检查应用实例故障切换。宿主机、数据库和 Redis 仍然共享 |
+
+**如何读图**　管理台通过 Nginx 转发业务请求，LoadLab 通过 Go API 发起压测。直连服务端口 `8081–8083` 会绕过 HAProxy。要观察切换，需访问网关端口 `18091–18093`，使用 LoadLab 时还要把目标端口加入 `LOADLAB_PORTS`。网关单独探测就绪状态，[HAProxy 配置](ecommerce-lab/deploy/detail-haproxy.cfg) 使用连续两次检查判定主实例上下线。监控面板采集 Actuator 指标，不参与业务转发。
 
 [模块依赖与维护边界](ecommerce-lab/docs/detail-architecture.md#仓库与模块边界) · [详细部署图](ecommerce-lab/docs/architecture.svg) · [启用缓存与主备](ecommerce-lab/docs/detail-ha.md)
 
@@ -51,12 +53,21 @@ curl 'http://127.0.0.1:8081/products/page?page=1&size=20'
 
 ## 详情读写流程
 
-![缓存模式下，冷读通过本地合并、二级缓存、租约和受限回源。更新与 Outbox 同事务提交，失效失败时后台重放。](ecommerce-lab/docs/diagrams/flow.svg)
+以商品为例，读写都由 [DetailConfiguration](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/DetailConfiguration.java) 选择实现。默认直接访问业务库。以下两张图分别展示开启缓存后，请求如何返回、变更如何传播。
 
-以下流程仅适用于启用详情缓存的服务。默认配置由 [DetailConfiguration](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/DetailConfiguration.java) 装配直连实现。
+### 读取商品详情
 
-- **冷读**。[商品详情](ecommerce-lab/docs/product-detail-flow.md) 进入本机 Caffeine。相同键共享加载任务，Redis 未命中后检查布隆位图，获锁后再次读取。Redis 故障时走受限回源，无法取得数据库并发许可时返回 503。
-- **写入**。[TransactionalWrites](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/TransactionalWrites.java) 在同一事务提交业务变更和 Outbox 事件。提交后发布失效通知，各实例异步清理本地缓存，短时间内仍可能读到旧值。
+![GET 商品详情。恢复期间绕过缓存，正常时先查本机再查 Redis。未命中时争取租约，受限回源。](ecommerce-lab/docs/diagrams/flow.svg)
+
+1. [CachedDetails](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/CachedDetails.java) 检查当前实例是否处于恢复期。恢复中直接走受并发限制的数据库读取。正常时优先查询 Caffeine，同一实例的同键请求共享一次加载。
+2. [RedisDetails](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/RedisDetails.java) 处理共享缓存命中、空值和布隆过滤。冷键获得租约后再查一次，避免重复读取其他实例刚写回的数据。
+3. Redis 不可用时仍可尝试[受限回源](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/OriginReader.java)。拿不到数据库并发许可会返回 `503`。详见[商品详情读路径](ecommerce-lab/docs/product-detail-flow.md)。
+
+### 更新商品与重放事件
+
+![PUT 商品详情。事务内更新并写入 Outbox，提交后发布失效事件，失败时由后台重放。各实例异步清除本地缓存。](ecommerce-lab/docs/diagrams/write-flow.svg)
+
+[TransactionalWrites](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/TransactionalWrites.java) 在业务更新成功时将事件写入同一数据库事务。找不到商品时不追加事件，事务回滚时业务变更与事件一起撤销。事务提交后才向 Redis 发布失效消息，其他实例轮询消息后清除各自的一级缓存。**写入成功到各实例完成失效之间，读请求仍可能命中旧值。**
 
 ### 缓存失效失败时会发生什么
 

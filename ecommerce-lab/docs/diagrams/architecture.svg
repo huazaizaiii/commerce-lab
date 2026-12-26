@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 450" width="1000" height="450" role="img" aria-labelledby="name desc" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
-<title id="name">COMMERCE LAB · 系统架构  /  三个服务如何共享基础能力？</title><desc id="desc">商品、订单、库存各自部署，共用以库形式打包的缓存及观测组件。三套逻辑库位于一个 MySQL 实例，Redis 可选。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" role="img" aria-labelledby="name desc" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="name">COMMERCE LAB · 系统架构  /  路由、服务实例与共享存储</title><desc id="desc">管理台与压测工具可直连或经过可选 HAProxy。三个独立服务分别打包观测和详情库。各实例私有一级缓存，Redis 二级缓存可选，三个逻辑库共享 MySQL。Sherlock 拉取管理端口指标。</desc>
 <defs>
 <marker id="std" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#57718E"/></marker>
 <marker id="sub" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#185EAA"/></marker>
 <marker id="warn" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#A14612"/></marker>
 </defs>
-<rect x="1" y="1" width="998" height="448" rx="18" fill="#F6F9FD" stroke="#D3DFEC" stroke-width="1.5"/>
+<rect x="1" y="1" width="998" height="698" rx="18" fill="#F6F9FD" stroke="#D3DFEC" stroke-width="1.5"/>
 <path d="M0 18Q0 0 18 0H982Q1000 0 1000 18V72H0Z" fill="#122C4B"/>
 <path d="M610 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.08"/>
 <path d="M623 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.10"/>
@@ -18,61 +18,77 @@
 <path d="M714 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.26"/>
 <rect x="24" y="15" width="42" height="42" rx="11" fill="#A8E3FF" stroke="none" stroke-width="1.5"/>
 <path transform="translate(32 23) scale(1.083)" d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#122C4B" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
-<text x="82" y="45" text-anchor="start" fill="#FFFFFF" font-size="25" font-weight="700" letter-spacing="0">系统架构  /  三个服务如何共享基础能力？</text>
+<text x="82" y="45" text-anchor="start" fill="#FFFFFF" font-size="25" font-weight="700" letter-spacing="0">系统架构  /  路由、服务实例与共享存储</text>
 <text x="972" y="43" text-anchor="end" fill="#A8E3FF" font-size="16" font-weight="700" letter-spacing="1.4">COMMERCE LAB   /   01</text>
 <g>
-<rect x="24" y="98" width="253" height="123" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
-<rect x="42" y="114" width="34" height="34" rx="9" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<path transform="translate(48 120) scale(0.917)" d="M2 5h20v14H2z M2 9h20 M5 7h.2 M8 7h.2 M6 13l2 2-2 2 M11 17h5" fill="none" stroke="#185EAA" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
-<text x="87" y="139" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">请求入口</text>
-<text x="42" y="173" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">Web 经 Nginx 转发</text>
-<text x="42" y="197" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">LoadLab 发送压测请求</text>
+<rect x="26.0" y="104.0" width="274" height="78" rx="12" fill="white" stroke="#C8D7E6" stroke-width="1.5"/>
+<text x="163" y="139" text-anchor="middle" fill="#152B45" font-size="20" font-weight="700" letter-spacing="0">电商管理台</text>
+<text x="163" y="164" text-anchor="middle" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">React → Nginx 路由</text>
 </g>
 <g>
-<rect x="24" y="299" width="253" height="123" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
-<rect x="42" y="315" width="34" height="34" rx="9" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<path transform="translate(48 321) scale(0.917)" d="M2 12h5l3-9 4 18 3-9h5" fill="none" stroke="#185EAA" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
-<text x="87" y="340" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">Sherlock IO</text>
-<text x="42" y="374" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">采集 Actuator 指标</text>
-<text x="42" y="398" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">SQLite 保存监控样本</text>
+<rect x="361.0" y="104.0" width="278" height="78" rx="12" fill="white" stroke="#C8D7E6" stroke-width="1.5"/>
+<text x="500" y="139" text-anchor="middle" fill="#152B45" font-size="20" font-weight="700" letter-spacing="0">LoadLab 压测台</text>
+<text x="500" y="164" text-anchor="middle" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">Web → Go 引擎 :8790</text>
 </g>
 <g>
-<rect x="723" y="98" width="253" height="123" rx="14" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
-<rect x="741" y="114" width="34" height="34" rx="9" fill="white" stroke="none" stroke-width="1.5"/>
-<path transform="translate(747 120) scale(0.917)" d="M3 6a9 3.5 0 1 0 18 0a9 3.5 0 1 0-18 0 M3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0" fill="none" stroke="#185EAA" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
-<text x="786" y="139" text-anchor="start" fill="#122C4B" font-size="21" font-weight="700" letter-spacing="0">MySQL 8.4</text>
-<text x="741" y="173" text-anchor="start" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">一个实例，三个逻辑库</text>
-<text x="741" y="197" text-anchor="start" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">商品、订单、库存分库</text>
+<rect x="701.0" y="104.0" width="272" height="78" rx="12" fill="white" stroke="#C8D7E6" stroke-width="1.5"/>
+<text x="837" y="139" text-anchor="middle" fill="#152B45" font-size="20" font-weight="700" letter-spacing="0">Sherlock IO</text>
+<text x="837" y="164" text-anchor="middle" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">拉取指标 → SQLite 留存</text>
 </g>
 <g>
-<rect x="723" y="299" width="253" height="123" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
-<rect x="741" y="315" width="34" height="34" rx="9" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<path transform="translate(747 321) scale(0.917)" d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#185EAA" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
-<text x="786" y="340" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">Redis</text>
-<text x="741" y="374" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">可选的共享二级缓存</text>
-<text x="741" y="398" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">租约、布隆位图与失效通知</text>
+<rect x="26.0" y="246.0" width="274" height="78" rx="12" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="163" y="281" text-anchor="middle" fill="#122C4B" font-size="20" font-weight="700" letter-spacing="0">默认直连</text>
+<text x="163" y="306" text-anchor="middle" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">8081 / 8082 / 8083</text>
 </g>
-<rect x="353" y="98" width="294" height="324" rx="14" fill="white" stroke="#A7C9EB" stroke-width="1.5"/>
-<rect x="353" y="98" width="294" height="54" rx="12" fill="#185EAA" stroke="none" stroke-width="1.5"/>
-<text x="500" y="133" text-anchor="middle" fill="white" font-size="21" font-weight="700" letter-spacing="0">Spring Boot 独立服务</text>
-<rect x="369" y="166" width="262" height="38" rx="7" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<text x="383" y="192" text-anchor="start" fill="#122C4B" font-size="18" font-weight="650" letter-spacing="0">商品  Catalog</text>
-<text x="617" y="192" text-anchor="end" fill="#185EAA" font-size="17" font-weight="700" letter-spacing="0">8081</text>
-<rect x="369" y="212" width="262" height="38" rx="7" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<text x="383" y="238" text-anchor="start" fill="#122C4B" font-size="18" font-weight="650" letter-spacing="0">订单  Order</text>
-<text x="617" y="238" text-anchor="end" fill="#185EAA" font-size="17" font-weight="700" letter-spacing="0">8082</text>
-<rect x="369" y="258" width="262" height="38" rx="7" fill="#E9F3FF" stroke="none" stroke-width="1.5"/>
-<text x="383" y="284" text-anchor="start" fill="#122C4B" font-size="18" font-weight="650" letter-spacing="0">库存  Inventory</text>
-<text x="617" y="284" text-anchor="end" fill="#185EAA" font-size="17" font-weight="700" letter-spacing="0">8083</text>
-<text x="500" y="328" text-anchor="middle" fill="#425975" font-size="17" font-weight="600" letter-spacing="0">各实例内置的共享库</text>
-<text x="500" y="359" text-anchor="middle" fill="#152B45" font-size="18" font-weight="600" letter-spacing="0">api-baseline  ·  请求观测</text>
-<text x="500" y="391" text-anchor="middle" fill="#152B45" font-size="18" font-weight="600" letter-spacing="0">detail-cache  ·  详情读写</text>
-<path d="M278 158h72" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
-<text x="315" y="143" text-anchor="middle" fill="#425975" font-size="15" font-weight="600" letter-spacing="0">HTTP</text>
-<path d="M278 361h72" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
-<text x="315" y="346" text-anchor="middle" fill="#425975" font-size="15" font-weight="600" letter-spacing="0">拉取</text>
-<path d="M648 158h72" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
-<text x="685" y="143" text-anchor="middle" fill="#425975" font-size="15" font-weight="600" letter-spacing="0">JDBC</text>
-<path d="M648 361H720" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#std)"/>
-<text x="685" y="346" text-anchor="middle" fill="#425975" font-size="15" font-weight="600" letter-spacing="0">可选</text>
+<g>
+<rect x="361.0" y="246.0" width="278" height="78" rx="12" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="500" y="281" text-anchor="middle" fill="#122C4B" font-size="20" font-weight="700" letter-spacing="0">HAProxy · 可选</text>
+<text x="500" y="306" text-anchor="middle" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">18091 / 18092 / 18093</text>
+</g>
+<g>
+<rect x="701.0" y="246.0" width="272" height="78" rx="12" fill="white" stroke="#C8D7E6" stroke-width="1.5"/>
+<text x="837" y="281" text-anchor="middle" fill="#152B45" font-size="20" font-weight="700" letter-spacing="0">各实例管理端口</text>
+<text x="837" y="306" text-anchor="middle" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">Actuator · 9081 至 9083</text>
+</g>
+<path d="M163 182V244" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<path d="M500 182V244" fill="none" stroke="#185EAA" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#sub)"/>
+<text x="554" y="219" text-anchor="middle" fill="#185EAA" font-size="16" font-weight="600" letter-spacing="0">网关目标</text>
+<path d="M398 182V210H268V244" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="293" y="201" text-anchor="middle" fill="#425975" font-size="16" font-weight="600" letter-spacing="0">直连</text>
+<path d="M300 143H332V202M332 218V226H398V244" fill="none" stroke="#185EAA" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#sub)"/>
+<path d="M837 182V244" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="900" y="219" text-anchor="middle" fill="#425975" font-size="16" font-weight="600" letter-spacing="0">Prometheus</text>
+<path d="M639 285H699" fill="none" stroke="#185EAA" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#sub)"/>
+<text x="670" y="275" text-anchor="middle" fill="#185EAA" font-size="16" font-weight="600" letter-spacing="0">探活</text>
+<rect x="24" y="374" width="952" height="147" rx="13" fill="white" stroke="#C4D5E8" stroke-width="1.5"/>
+<text x="500" y="400" text-anchor="middle" fill="#152B45" font-size="18" font-weight="700" letter-spacing="0">独立 Spring Boot 应用    /    网关按服务选择主备，直连只访问主实例</text>
+<rect x="34" y="415" width="292" height="43" rx="8" fill="#185EAA" stroke="none" stroke-width="1.5"/>
+<text x="180" y="443" text-anchor="middle" fill="white" font-size="18" font-weight="700" letter-spacing="0">商品 · catalog-service</text>
+<rect x="354" y="415" width="292" height="43" rx="8" fill="#185EAA" stroke="none" stroke-width="1.5"/>
+<text x="500" y="443" text-anchor="middle" fill="white" font-size="18" font-weight="700" letter-spacing="0">订单 · order-service</text>
+<rect x="674" y="415" width="292" height="43" rx="8" fill="#185EAA" stroke="none" stroke-width="1.5"/>
+<text x="820" y="443" text-anchor="middle" fill="white" font-size="18" font-weight="700" letter-spacing="0">库存 · inventory-service</text>
+<text x="500" y="484" text-anchor="middle" fill="#122C4B" font-size="18" font-weight="600" letter-spacing="0">每个 JVM 内置 api-baseline 请求观测与 detail-cache 读写端口</text>
+<text x="500" y="507" text-anchor="middle" fill="#425975" font-size="16" font-weight="500" letter-spacing="0">启用详情缓存后，每个实例单独维护 Caffeine、回源许可、熔断器与失效游标</text>
+<path d="M163 324V372" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="227" y="354" text-anchor="middle" fill="#425975" font-size="16" font-weight="600" letter-spacing="0">按路径路由</text>
+<path d="M500 324V372" fill="none" stroke="#185EAA" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#sub)"/>
+<text x="556" y="354" text-anchor="middle" fill="#185EAA" font-size="16" font-weight="600" letter-spacing="0">主备切换</text>
+<path d="M837 373V326" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="893" y="355" text-anchor="middle" fill="#425975" font-size="16" font-weight="600" letter-spacing="0">暴露指标</text>
+<g>
+<rect x="34.0" y="568.0" width="452" height="88" rx="12" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="260" y="608" text-anchor="middle" fill="#122C4B" font-size="20" font-weight="700" letter-spacing="0">MySQL 8.4 · 一个实例</text>
+<text x="260" y="633" text-anchor="middle" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">三个逻辑库，分别保存业务数据和 Outbox 事件</text>
+</g>
+<g>
+<rect x="514.0" y="568.0" width="452" height="88" rx="12" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="740" y="608" text-anchor="middle" fill="#122C4B" font-size="20" font-weight="700" letter-spacing="0">Redis DB 2 · 详情模式</text>
+<text x="740" y="633" text-anchor="middle" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">共享二级缓存、租约、布隆位图与失效日志</text>
+</g>
+<path d="M260 521V566" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="301" y="549" text-anchor="middle" fill="#425975" font-size="16" font-weight="600" letter-spacing="0">JDBC</text>
+<path d="M740 521V566" fill="none" stroke="#185EAA" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#sub)"/>
+<text x="774" y="549" text-anchor="middle" fill="#185EAA" font-size="16" font-weight="600" letter-spacing="0">可选</text>
+<text x="500" y="682" text-anchor="middle" fill="#425975" font-size="16" font-weight="500" letter-spacing="0">单体压测基线独立运行。图中虚线表示可选路径，压测台访问网关需显式允许目标端口。</text>
 </svg>
