@@ -1,6 +1,22 @@
 # 三服务架构与代码导读
 
-商品、订单、库存按业务领域划分，各自部署，各自拥有数据库。服务内部采用端口与适配器架构，读写使用不同的入口和用例，共享同一业务库。订单、库存已有的幂等事务边界继续保留。缓存功能通过 detail 配置启用，[运行与验证](detail-ha.md)包含启动命令。
+商品、订单、库存按业务领域划分，各自部署，在当前 Compose 中各自拥有逻辑库，底层共享一个 MySQL 实例。服务内部采用端口与适配器架构，读写使用不同的入口和用例，共享同一业务库。订单、库存已有的幂等事务边界继续保留。缓存功能通过 detail 配置启用，[运行与验证](detail-ha.md)包含启动命令。
+
+## 仓库与模块边界
+
+[返回首页](../../README.md) · [简明架构图](diagrams/architecture.svg) · [缓存读写流程](diagrams/flow.svg)
+
+根目录按可单独构建的工程组织。只有 `ecommerce-lab/` 属于 [Maven 聚合工程](../pom.xml)，管理台、压测工具和监控面板拥有各自的构建入口。Java 模块采用 [Maven 标准目录](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)，实现、资源和模块测试分别放在 `src/main/java`、`src/main/resources` 和 `src/test/java`。
+
+| 模块 | 依赖和运行边界 |
+|---|---|
+| [商品](../catalog-service)、[订单](../order-service)、[库存](../inventory-service) | 独立的 Spring Boot 应用，各自拥有 API、用例、领域对象、仓储端口与 JDBC 实现。三个业务模块不相互声明 Maven 依赖 |
+| [detail-cache](../detail-cache/README.md)、[api-baseline](../api-baseline) | 两个共享库随应用打包，不单独部署。每个 JVM 拥有独立的一级缓存和并发许可 |
+| [monolith-baseline](../monolith-baseline) | 单体对照应用，有独立的实验用途，不在三服务请求路径中 |
+
+**验证边界。** 当前 Maven 测试集中在共享缓存模块和单体基线。三个服务的分页、详情和恢复场景主要通过 [脚本](../scripts) 验证。建议优先在各业务模块的 `src/test/java` 增加端口替身测试，分别覆盖商品重复 SKU、订单重复请求和库存并发扣减。仅执行 Maven 测试无法证明跨进程故障恢复有效。
+
+**历史实验。** 仓库保留早期 `performance_test/` 和各服务的 `performance-test/`。历史报告相互引用原始样本、截图与校验值，移动前应先检查引用。[实验索引](../scripts/detail-pairs/RESULTS.md) 是三服务对照入口。不要将历史只读实验的吞吐量标作当前可写版本的容量。
 
 ## 部署视图
 

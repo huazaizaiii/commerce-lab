@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 466" width="1000" height="466" role="img" aria-labelledby="name desc" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="name">COMMERCE LAB · 读写流程  /  启用详情缓存后</title><desc id="desc">冷读经过两级缓存和互斥租约，回源受并发许可保护。写操作和 Outbox 事件同事务提交，失效发布失败时可重放。</desc>
+<defs>
+<marker id="std" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#57718E"/></marker>
+<marker id="sub" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#185EAA"/></marker>
+<marker id="warn" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#A14612"/></marker>
+</defs>
+<rect x="1" y="1" width="998" height="464" rx="18" fill="#F6F9FD" stroke="#D3DFEC" stroke-width="1.5"/>
+<path d="M0 18Q0 0 18 0H982Q1000 0 1000 18V72H0Z" fill="#122C4B"/>
+<path d="M610 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.08"/>
+<path d="M623 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.10"/>
+<path d="M636 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.12"/>
+<path d="M649 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.15"/>
+<path d="M662 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.17"/>
+<path d="M675 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.19"/>
+<path d="M688 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.21"/>
+<path d="M701 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.23"/>
+<path d="M714 72l45-72" stroke="#A8E3FF" stroke-width="2" opacity="0.26"/>
+<rect x="24" y="15" width="42" height="42" rx="11" fill="#A8E3FF" stroke="none" stroke-width="1.5"/>
+<path transform="translate(32 23) scale(1.083)" d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#122C4B" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+<text x="82" y="45" text-anchor="start" fill="#FFFFFF" font-size="25" font-weight="700" letter-spacing="0">读写流程  /  启用详情缓存后</text>
+<text x="972" y="43" text-anchor="end" fill="#A8E3FF" font-size="16" font-weight="700" letter-spacing="1.4">COMMERCE LAB   /   02</text>
+<text x="25" y="108" text-anchor="start" fill="#122C4B" font-size="18" font-weight="700" letter-spacing="0">读路径    GET /products/{id}</text>
+<text x="974" y="108" text-anchor="end" fill="#185EAA" font-size="17" font-weight="600" letter-spacing="0">缓存命中即返回，下图展示冷读</text>
+<rect x="24" y="126" width="212" height="116" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
+<text x="40" y="153" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">01   Caffeine</text>
+<text x="40" y="186" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">合并同键读请求</text>
+<text x="40" y="217" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">共享加载中的结果</text>
+<rect x="271" y="126" width="212" height="116" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
+<text x="287" y="153" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">02   Redis</text>
+<text x="287" y="186" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">查询二级缓存</text>
+<text x="287" y="217" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">检查布隆位图</text>
+<path d="M237 184h31" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<rect x="517" y="126" width="212" height="116" rx="14" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="533" y="153" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">03   Redis 租约</text>
+<text x="533" y="186" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">获锁后再次查询</text>
+<text x="533" y="217" text-anchor="start" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">避免重复回源</text>
+<path d="M483 184h31" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<rect x="764" y="126" width="212" height="116" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
+<text x="780" y="153" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">04   MySQL</text>
+<text x="780" y="186" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">限制并发并回填</text>
+<text x="780" y="217" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">许可不足返回 503</text>
+<path d="M730 184h31" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="25" y="278" text-anchor="start" fill="#122C4B" font-size="18" font-weight="700" letter-spacing="0">写路径    PUT /products/{id}</text>
+<text x="974" y="278" text-anchor="end" fill="#185EAA" font-size="17" font-weight="600" letter-spacing="0">以成功更新一件商品为例</text>
+<rect x="24" y="296" width="281" height="116" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
+<text x="40" y="323" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">01   事务内</text>
+<text x="40" y="356" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">更新商品</text>
+<text x="40" y="387" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">写入 Outbox 事件</text>
+<rect x="360" y="296" width="281" height="116" rx="14" fill="white" stroke="#C7D6E6" stroke-width="1.5"/>
+<text x="376" y="323" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">02   提交后</text>
+<text x="376" y="356" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">发布缓存失效</text>
+<text x="376" y="387" text-anchor="start" fill="#425975" font-size="17" font-weight="500" letter-spacing="0">清理 Redis 并通知</text>
+<path d="M307 354h50" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<rect x="695" y="296" width="281" height="116" rx="14" fill="#E9F3FF" stroke="#A7C9EB" stroke-width="1.5"/>
+<text x="711" y="323" text-anchor="start" fill="#185EAA" font-size="16" font-weight="700" letter-spacing="0">03   发布成功</text>
+<text x="711" y="356" text-anchor="start" fill="#152B45" font-size="21" font-weight="700" letter-spacing="0">确认事件</text>
+<text x="711" y="387" text-anchor="start" fill="#122C4B" font-size="17" font-weight="500" letter-spacing="0">各实例异步淘汰 L1</text>
+<path d="M641 354h50" fill="none" stroke="#57718E" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#std)"/>
+<text x="26" y="444" text-anchor="start" fill="#A14612" font-size="17" font-weight="600" letter-spacing="0">发布失败时保留事件，后台重放。恢复期间，本实例绕过缓存，按并发上限查库。</text>
+</svg>

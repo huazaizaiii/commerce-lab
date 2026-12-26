@@ -1,8 +1,22 @@
 # Commerce Lab · 电商详情服务的并发与故障实验
 
-用商品、订单和库存三个 Java 服务，研究高并发下的两个问题。热点读取能省下多少次远程访问？当 Redis 不可用或应用进程退出时，如何保护数据库、减少失败请求？
+热点请求能减少多少次查库？Redis 不可用时如何限制回源？用商品、订单和库存三个服务，逐项验证缓存、并发保护与故障恢复。
 
-[快速启动](#快速启动) · [架构与代码](ecommerce-lab/docs/detail-architecture.md) · [三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [实验方法与复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [可写版本的故障处理](ecommerce-lab/docs/detail-ha.md)
+[快速启动](#快速启动) · [实验结果](#实验结果速览) · [详情读写](#详情读写流程) · [三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [构建与测试](#构建与测试)
+
+## 系统架构
+
+![商品、订单、库存为三个 Spring Boot 应用，各自打包共享组件。三个逻辑库位于一台 MySQL，Redis 按配置启用。](ecommerce-lab/docs/diagrams/architecture.svg)
+
+**三个业务服务独立运行。** 商品详情请求仅进入商品服务。缓存与观测组件打包到各个 JVM，压测和监控工具独立运行。三个逻辑库共享一个 MySQL 实例。
+
+| 运行方式 | 请求经过哪里 | 适合验证 |
+|---|---|---|
+| [默认基线](ecommerce-lab/compose.yaml) | 详情读写直连数据库，默认注入 20 ms 业务延迟 | 检查 CRUD、分页和基线表现 |
+| [详情缓存](ecommerce-lab/compose.detail.yaml) | Caffeine、Redis、受并发限制的数据库回源 | 检查同键合并、失效与重放 |
+| [主备切换](ecommerce-lab/compose.ha.yaml) | 在缓存配置上增加 HAProxy 和备用应用实例，需经网关访问 | 检查应用实例故障切换。宿主机、数据库和 Redis 仍然共享 |
+
+[模块依赖与维护边界](ecommerce-lab/docs/detail-architecture.md#仓库与模块边界) · [详细部署图](ecommerce-lab/docs/architecture.svg) · [启用缓存与主备](ecommerce-lab/docs/detail-ha.md)
 
 ## 实验结果速览
 
@@ -35,13 +49,14 @@ docker compose up -d --build
 curl 'http://127.0.0.1:8081/products/page?page=1&size=20'
 ```
 
-## 系统架构与关键设计
+## 详情读写流程
 
-![商品、订单与库存服务的架构](ecommerce-lab/docs/architecture.svg)
+![缓存模式下，冷读通过本地合并、二级缓存、租约和受限回源。更新与 Outbox 同事务提交，失效失败时后台重放。](ecommerce-lab/docs/diagrams/flow.svg)
 
-- **读路径**。从[商品详情请求](ecommerce-lab/docs/product-detail-flow.md)进入共享的 [detail-cache](ecommerce-lab/detail-cache/README.md)。当前优化配置组合 Caffeine 和 Redis，使用布隆过滤器、空值缓存与同键请求合并减少无效回源。Redis 故障时限制查库并发，过载时显式返回 503。
-- **写路径**。在同一事务提交业务变更与 Outbox 事件，提交后尝试失效缓存，失败时后台重放。实例间异步失效，短时间内仍可能读到旧值。
-- **可用性边界**。当前网关用 HAProxy 主动检查就绪状态，支持应用实例切换。双实例共享宿主机、MySQL 和 Redis，仍存在单点故障。默认配置保留无缓存基线，需手动启用优化配置。
+以下流程仅适用于启用详情缓存的服务。默认配置由 [DetailConfiguration](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/DetailConfiguration.java) 装配直连实现。
+
+- **冷读**。[商品详情](ecommerce-lab/docs/product-detail-flow.md) 进入本机 Caffeine。相同键共享加载任务，Redis 未命中后检查布隆位图，获锁后再次读取。Redis 故障时走受限回源，无法取得数据库并发许可时返回 503。
+- **写入**。[TransactionalWrites](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/TransactionalWrites.java) 在同一事务提交业务变更和 Outbox 事件。提交后发布失效通知，各实例异步清理本地缓存，短时间内仍可能读到旧值。
 
 ### 缓存失效失败时会发生什么
 
