@@ -1,38 +1,16 @@
-# Commerce Lab · 电商详情服务的并发与故障实验
+<h1 align="center">Commerce Lab</h1>
+<p align="center"><strong>在商品、订单和库存服务上，对照验证缓存、并发控制与应用故障切换。</strong></p>
+<p align="center"><code>Java 21</code>　<code>Spring Boot</code>　<code>MySQL 8.4</code>　<code>Redis</code>　<code>HAProxy</code>　<code>Go</code></p>
 
-热点请求能减少多少次查库？Redis 不可用时如何限制回源？用商品、订单和库存三个服务，逐项验证缓存、并发保护与故障恢复。
+[快速启动](#快速启动) · [系统架构](#系统架构) · [详情读写](#详情读写流程) · [主备切换](#haproxy-主备切换) · [实验结果](#实验结果) · [构建与测试](#构建与测试)
 
-[系统架构](#系统架构) · [快速启动](#快速启动) · [实验结果](#实验结果速览) · [详情读写](#详情读写流程) · [三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [构建与测试](#构建与测试)
-
-## 系统架构
-
-![商品、订单、库存为三个 Spring Boot 应用，各自打包共享组件。三个逻辑库位于一台 MySQL，Redis 按配置启用。](ecommerce-lab/docs/diagrams/architecture.svg)
-
-**三个业务服务独立运行。** 商品详情请求仅进入商品服务。缓存与观测组件打包到各个 JVM，压测和监控工具独立运行。三个逻辑库共享一个 MySQL 实例。
-
-| 运行方式 | 请求经过哪里 | 适合验证 |
-|---|---|---|
-| [默认基线](ecommerce-lab/compose.yaml) | 详情读写直连数据库，默认注入 20 ms 业务延迟 | 检查 CRUD、分页和基线表现 |
-| [详情缓存](ecommerce-lab/compose.detail.yaml) | Caffeine、Redis、受并发限制的数据库回源 | 检查同键合并、失效与重放 |
-| [主备切换](ecommerce-lab/compose.ha.yaml) | 在缓存配置上增加 HAProxy 和备用应用实例，需经网关访问 | 检查应用实例故障切换。宿主机、数据库和 Redis 仍然共享 |
-
-**如何读图**　管理台通过 Nginx 转发业务请求，LoadLab 通过 Go API 发起压测。直连服务端口 `8081–8083` 会绕过 HAProxy。要观察切换，需访问网关端口 `18091–18093`，使用 LoadLab 时还要把目标端口加入 `LOADLAB_PORTS`。网关单独探测就绪状态，[HAProxy 配置](ecommerce-lab/deploy/detail-haproxy.cfg) 使用连续两次检查判定主实例上下线。监控面板采集 Actuator 指标，不参与业务转发。
-
-[模块依赖与维护边界](ecommerce-lab/docs/detail-architecture.md#仓库与模块边界) · [详细部署图](ecommerce-lab/docs/architecture.svg) · [启用缓存与主备](ecommerce-lab/docs/detail-ha.md)
-
-## 实验结果速览
-
-| 实验 | 控制条件 | 观测结果 |
-|---|---|---|
-| [进程内缓存](ecommerce-lab/catalog-service/performance-test/D8-vs-D9.md) | 1,000 个热点商品，固定 64 并发，预热后各测 3 秒 | 成功 QPS 从 18,110 升至 46,813，P95 从 6 ms 降至 2 ms |
-| [同键回源互斥](ecommerce-lab/catalog-service/performance-test/D5-vs-D6.md) | 5 轮冷键突发，每轮 128 个请求访问同一商品 | 累计查库次数从 212 次降至 5 次 |
-| [主实例有序退出](ecommerce-lab/catalog-service/performance-test/failover.md) | 单机双 JVM，目标 1,000 RPS，每组 9 秒，第 3 秒左右退出主进程 | 关闭和开启备用切换时分别有 6,000 / 8,950 和 50 / 9,000 个请求失败 |
-
-以上数据来自 macOS 单机上的历史只读实验，使用模拟数据和真实 HTTP、MySQL、Redis。热点集可完全放入本地缓存。切换实验每组一次，使用 [Go 实验代理](ecommerce-lab/scripts/detail-pairs/switch.go)。结果只适用于上述负载，无法推算交易吞吐、当前代码性能或生产可用率。
+**128 个请求同时读取同一件冷门商品，需要查多少次数据库？** 在[五轮冷键实验](ecommerce-lab/catalog-service/performance-test/D5-vs-D6.md)中，加入 Redis 租约和二次检查后，累计查库从 **212 次降至 5 次**。仓库保留原始样本、压测脚本和对照报告，可以沿着一次请求核对实现与实验条件。
 
 ## 快速启动
 
-只想验证报告时，从仓库根目录运行下面的命令。需要 Python 3.9+，无需数据库。两个脚本核对三组实验的样本、时间区间、哈希、图表和报告链接。
+### 路径一 · 只验证实验报告
+
+使用 Git 和 Python 3.9+ 即可离线校验已下载的样本，无需启动数据库。
 
 ```bash
 git clone https://github.com/huazaizaiii/commerce-lab.git
@@ -40,77 +18,113 @@ cd commerce-lab
 (cd ecommerce-lab/scripts/detail-pairs && python3 validate.py && python3 integrity.py)
 ```
 
-体验可写服务时，准备 Docker Compose 和独立的测试环境。首次启动会创建 MySQL 数据卷、数据库账号和本地 `.env`。请先确认 3306 和 8081–8083 端口可用。
+预期看到商品、订单、库存三组 `PASS`，最后一行确认 378 条记录。脚本检查样本、时间区间、校验值、图表与链接，不会重新发起压测。
+
+### 路径二 · 运行可写服务
+
+准备 Docker Compose 和 Python 3，在克隆后的 `commerce-lab` 目录开始。请使用独立的本地实验环境。初始化脚本会创建 MySQL 业务库和账号，把各库凭据保存到本机 `.env`。
 
 ```bash
 cd ecommerce-lab
-docker compose -f compose.lab.yaml -f compose.db-access.yaml up -d --wait inventory-mysql
+docker compose -f compose.lab.yaml up -d --wait inventory-mysql
 python3 scripts/setup_mysql.py
 docker compose up -d --build
-# 服务就绪后读取第一页，新库可以返回空列表
-curl 'http://127.0.0.1:8081/products/page?page=1&size=20'
 ```
+
+等待 Spring Boot 就绪后，在同一终端请求商品列表。新数据库可以返回空的 `items` 和 `hasNext=false`。
+
+```bash
+curl -fsS 'http://127.0.0.1:8081/products/page?page=1&size=20'
+```
+
+[商品 Swagger](http://127.0.0.1:8081/swagger-ui.html) · [订单 Swagger](http://127.0.0.1:8082/swagger-ui.html) · [库存 Swagger](http://127.0.0.1:8083/swagger-ui.html) · [创建商品与扣减库存示例](ecommerce-lab/README.md#用-swagger-调用)
+
+## 系统架构
+
+**默认每个服务一个实例，直连 MySQL。** 缓存与 HAProxy 按需开启。三个应用各自拥有逻辑库，共享一台 MySQL。读取商品详情只访问商品服务，创建订单保存待处理记录，不会自动串联库存扣减或支付。
+
+[![管理台与压测工具可以直连业务服务，或通过可选的 HAProxy 访问主备实例。三个服务共用 MySQL 实例，启用详情缓存后接入 Redis。](ecommerce-lab/docs/diagrams/architecture.svg)](ecommerce-lab/docs/diagrams/architecture.svg)
+
+| 部署模式 | 新增组件与行为 | 如何确认 |
+|---|---|---|
+| [默认基线](ecommerce-lab/compose.yaml) | 三个独立 Spring Boot 应用，默认模拟 20 ms 业务延迟 | 直连 `8081 / 8082 / 8083`，库存宿主机端口可用 `INVENTORY_PORT` 改写 |
+| [详情缓存](ecommerce-lab/compose.detail.yaml) | 进程内 Caffeine、Redis DB 2、受限回源、失效重放。关闭模拟延迟 | 在详情 GET 中观察缓存命中和数据库读取次数 |
+| [主备切换](ecommerce-lab/compose.ha.yaml) | 在详情模式上增加一个 HAProxy 和三个备用 JVM | 通过 `18091 / 18092 / 18093` 访问各服务，直连端口绕过网关 |
+
+<details>
+<summary>在基线上启用详情缓存或 HAProxy</summary>
+
+在 `ecommerce-lab` 目录中完成上面的数据库初始化后，先启动实验用 Redis，再任选一种组合。请使用独立的 Redis DB 2。
+
+```bash
+docker compose -f compose.lab.yaml up -d redis
+
+# 仅开启详情缓存
+docker compose -f compose.yaml -f compose.detail.yaml up -d --build
+
+# 或者开启详情缓存和主备模式
+docker compose -f compose.yaml -f compose.detail.yaml -f compose.ha.yaml up -d --build
+```
+
+使用管理台时需将 Web 接入 `commerce-lab_entry` 网络，LoadLab 访问网关时需将目标端口加入 `LOADLAB_PORTS`。比较缓存前后性能时，基线也应设 `LAB_API_DELAY_MS=0`，保持数据、预热和负载一致。
+
+[运行与恢复手册](ecommerce-lab/docs/detail-ha.md) · [完整部署视图](ecommerce-lab/docs/detail-architecture.md#部署视图)
+
+</details>
 
 ## 详情读写流程
 
-以商品为例，读写都由 [DetailConfiguration](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/DetailConfiguration.java) 选择实现。默认直接访问业务库。以下两张图分别展示开启缓存后，请求如何返回、变更如何传播。
+### 读请求怎样避免重复查库
 
-### 读取商品详情
+[![商品详情优先查询 Caffeine 与 Redis，冷键竞争租约并二次检查。Redis 不可用时受限回源，许可不足时返回 503。](ecommerce-lab/docs/diagrams/flow.svg)](ecommerce-lab/docs/diagrams/flow.svg)
 
-![GET 商品详情。恢复期间绕过缓存，正常时先查本机再查 Redis。未命中时争取租约，受限回源。](ecommerce-lab/docs/diagrams/flow.svg)
+同一 JVM 内的同键请求共享加载任务。多个 JVM 同时遇到冷键时，先竞争租约，得到租约后再看一次缓存，避免重复加载刚被其他实例写回的数据。Redis 读取不可用时仍会限制查库并发。
 
-1. [CachedDetails](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/CachedDetails.java) 检查当前实例是否处于恢复期。恢复中直接走受并发限制的数据库读取。正常时优先查询 Caffeine，同一实例的同键请求共享一次加载。
-2. [RedisDetails](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/RedisDetails.java) 处理共享缓存命中、空值和布隆过滤。冷键获得租约后再查一次，避免重复读取其他实例刚写回的数据。
-3. Redis 不可用时仍可尝试[受限回源](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/OriginReader.java)。拿不到数据库并发许可会返回 `503`。详见[商品详情读路径](ecommerce-lab/docs/product-detail-flow.md)。
+[读取入口](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/CachedDetails.java) · [共享缓存与租约](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/RedisDetails.java) · [回源许可](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/OriginReader.java) · [逐步跟读 GET](ecommerce-lab/docs/product-detail-flow.md)
 
-### 更新商品与重放事件
+### 写请求怎样让各实例清除旧值
 
-![PUT 商品详情。事务内更新并写入 Outbox，提交后发布失效事件，失败时由后台重放。各实例异步清除本地缓存。](ecommerce-lab/docs/diagrams/write-flow.svg)
+[![更新商品和写入 Outbox 属于同一事务。提交后发布失效通知，失败则后台重放，各实例独立清除本地旧值。](ecommerce-lab/docs/diagrams/write-flow.svg)](ecommerce-lab/docs/diagrams/write-flow.svg)
 
-[TransactionalWrites](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/TransactionalWrites.java) 在业务更新成功时将事件写入同一数据库事务。找不到商品时不追加事件，事务回滚时业务变更与事件一起撤销。事务提交后才向 Redis 发布失效消息，其他实例轮询消息后清除各自的一级缓存。**写入成功到各实例完成失效之间，读请求仍可能命中旧值。**
+[TransactionalWrites](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/TransactionalWrites.java) 把业务更新和失效事件写入同一事务。[OutboxRelay](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/OutboxRelay.java) 在提交后发布失效事件，失败时保留记录并按批重放。恢复期间本实例暂时绕过缓存。各 JVM 独立轮询失效日志，**数据库提交后，其他实例短时间内仍可能读到旧值**。
 
-### 缓存失效失败时会发生什么
+## HAProxy 主备切换
 
-[ChangeOutbox](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/ChangeOutbox.java) 按时间和事件 ID 排序，每批最多处理 100 条，额外读取 1 条判断是否还有积压。[OutboxRelay](ecommerce-lab/detail-cache/src/main/java/lab/ecommerce/detail/OutboxRelay.java) 在发布成功后确认事件。启动、检测到跨批积压或投递失败时，本实例暂时绕过缓存。最后一批成功且期间没有新增失败，才恢复缓存读取。
+[![商品请求从网关进入主实例。两次探测失败后改走健康备用实例，主实例连续两次就绪后恢复。](ecommerce-lab/docs/diagrams/ha-flow.svg)](ecommerce-lab/docs/diagrams/ha-flow.svg)
 
-## 接口与配置
+[HAProxy 配置](ecommerce-lab/deploy/detail-haproxy.cfg)为三个服务分别设置主备。网关每秒探测各自管理端口的 `/actuator/health/readiness`，连续两次失败后摘除，连续两次成功后恢复。[就绪检查](ecommerce-lab/catalog-service/src/main/resources/application.yml)包含应用和数据库，Redis 故障由应用层降级处理。
 
-| 服务 | 本机端口 | 示例接口 |
-|---|---:|---|
-| 商品 | 8081 | `GET /products/{id}` |
-| 订单 | 8082 | `GET /orders?userId=1` |
-| 库存 | 8083 | `POST /inventory/{productId}/deductions` |
+**故障范围**　切换只保护经过网关的请求，无法保证在途请求成功。网关不自动重放写请求。宿主机、网关和共享数据库仍有单点风险。[路由演练](ecommerce-lab/scripts/verify_detail_gateway.py)使用真实 HAProxy 配置与两个模拟后端，依次检查主实例、备用实例和恢复后的主实例。
 
-各服务的 `/swagger-ui.html` 提供交互文档。默认基线无详情缓存，业务请求包含 20 ms 模拟延迟。对照实验须统一设置 `LAB_API_DELAY_MS=0`，并保持负载、数据和预热条件一致。启用 Redis 和 HAProxy 前请阅读[运行配置](ecommerce-lab/docs/detail-ha.md)。
+## 实验结果
 
-## 可写服务的集成验证
+以下为 macOS 单机、模拟数据、真实 HTTP 和 MySQL / Redis 的**历史只读实验**。每行只比较同一接口的一项变化，结果不能用于推算当前可写服务的生产容量。
 
-下表归档此前隔离环境的执行记录。先执行下方构建命令，再进入 `ecommerce-lab`，用 Python 3 运行表中的脚本。除分页检查外需要 Docker。
+| 商品详情实验 | 控制条件 | 实测变化 |
+|---|---|---|
+| [增加进程内缓存](ecommerce-lab/catalog-service/performance-test/D8-vs-D9.md) | 1,000 个热点商品，64 并发，预热后各测 3 秒 | 成功 QPS 18,110 → 46,813，P95 6 → 2 ms |
+| [增加同键互斥](ecommerce-lab/catalog-service/performance-test/D5-vs-D6.md) | 5 轮，每轮 128 个请求同时读取同一个冷键 | 累计查库 212 → 5 次 |
+| [主进程退出](ecommerce-lab/catalog-service/performance-test/failover.md) | 两个 JVM，目标 1,000 RPS，每组 9 秒，第 3 秒左右退出主进程 | 失败请求 6,000 / 8,950 → 50 / 9,000 |
 
-| 验证脚本 | 历史观测 |
-|---|---|
-| [scripts/verify_paging.py](ecommerce-lab/scripts/verify_paging.py) | 三个服务在独立 H2 内存库通过分页、筛选和总数检查 |
-| [scripts/verify_detail.py](ecommerce-lab/scripts/verify_detail.py) | H2 + Redis 环境下，每个服务分别以 12 个并发请求读取同一冷键，均只触发一次详情查库。暂停与恢复 Redis 后验证回源和缓存失效 |
-| [scripts/verify_detail_gateway.py](ecommerce-lab/scripts/verify_detail_gateway.py) | 使用实际 HAProxy 配置和两个 Nginx 模拟后端，三个路由均通过主实例、备用实例、恢复主实例的切换检查 |
-| [scripts/verify_detail_recovery.py](ecommerce-lab/scripts/verify_detail_recovery.py) | 两个商品服务 JVM 共享临时 MySQL 和 Redis，验证跨实例淘汰。暂停 Redis 后更新价格，再放回旧值，重启应用后验证 Outbox 重放及最新价格 |
+最后一组使用[自编 Go 代理](ecommerce-lab/scripts/detail-pairs/switch.go)，每种配置只测一次。**这组数据不能作为当前 HAProxy 的切换性能指标。**
 
-## 项目结构与技术栈
-
-| 入口 | 功能 |
-|---|---|
-| [ecommerce-lab](ecommerce-lab/README.md) | Java 21、Spring Boot、MySQL、Redis，包含单体基线、三个服务和压测脚本 |
-| [ecommerce-web](ecommerce-web/README.md) | React 管理台，支持商品、订单和库存读写及分页 |
-| [loadlab-api](loadlab-api/README.md) | Go 压测引擎，控制并发、速率、时长，记录状态码和分位延迟 |
-| [loadlab-web](loadlab-web/README.md) | React 压测台，配置请求、查看每秒结果和导出报告 |
-| [sherlock-io](sherlock-io/README.md) | Node.js 采集 Actuator 暴露的 Prometheus 指标，SQLite 保留最近 24 小时样本 |
+[三服务实验总表](ecommerce-lab/scripts/detail-pairs/RESULTS.md) · [实验方法和复现步骤](ecommerce-lab/scripts/detail-pairs/README.md) · [缓存模块手册](ecommerce-lab/detail-cache/README.md)
 
 ## 构建与测试
 
-[Outbox 恢复测试](ecommerce-lab/detail-cache/src/test/java/lab/ecommerce/detail/OutboxRelayTest.java) 使用 H2 和可替换的发布函数，检查满批、跨批次、同时间戳顺序和失败重试，无需 Redis。以下命令从仓库根目录执行。
+| 目录 | 用途 |
+|---|---|
+| [ecommerce-lab](ecommerce-lab/README.md) | Java 服务、单体对照、公共模块、数据库初始化和故障验证 |
+| [ecommerce-web](ecommerce-web/README.md) | React 管理台，通过 Nginx 转发业务请求 |
+| [loadlab-api](loadlab-api/README.md) · [loadlab-web](loadlab-web/README.md) | Go 压测引擎和 React 控制台，记录状态码、速率与延迟分位数 |
+| [sherlock-io](sherlock-io/README.md) | Node.js 采集 Actuator 指标，SQLite 保存最近 24 小时样本 |
 
-构建与测试需要 JDK 21、Maven、Go 1.22+ 和 Node.js 24。
+<details>
+<summary>构建全部模块，按场景选择集成验证</summary>
 
-```sh
+准备 JDK 21、Maven 3.9、Go 1.22+ 和 Node.js 24。从仓库根目录执行。
+
+```bash
 (cd ecommerce-lab && mvn package)
 (cd loadlab-api && go test -race ./...)
 (cd sherlock-io && npm ci && npm test)
@@ -118,6 +132,21 @@ curl 'http://127.0.0.1:8081/products/page?page=1&size=20'
 (cd loadlab-web && npm ci && npm run build)
 ```
 
-## 限制与参与开发
+在 `ecommerce-lab` 下使用 Python 3 执行对应脚本。除分页检查外需 Docker。请在隔离测试环境运行。
 
-仅在授权的隔离环境中运行压测，写入实验会修改数据。未来可增加可写版本的长时间混合负载和跨主机故障实验。提交缓存改动请附边界测试，提交性能结果请附运行配置、原始样本、错误率与延迟分位数。仓库暂未指定开源许可证。
+| 验证脚本 | 检查目标 |
+|---|---|
+| [verify_paging.py](ecommerce-lab/scripts/verify_paging.py) | 三服务分页、筛选与总数 |
+| [verify_detail.py](ecommerce-lab/scripts/verify_detail.py) | 冷键并发、Redis 不可用与恢复 |
+| [verify_detail_gateway.py](ecommerce-lab/scripts/verify_detail_gateway.py) | 三个入口的主备路由与回切 |
+| [verify_detail_recovery.py](ecommerce-lab/scripts/verify_detail_recovery.py) | 两个 JVM 的本地缓存失效、重启后重放 Outbox |
+
+</details>
+
+## 参与实验
+
+仅对获授权的隔离环境发压。提交性能结果时请附运行配置、负载、原始样本、错误率和延迟分位数。提交缓存改动请附失败与恢复场景的测试。
+
+[架构与实现](ecommerce-lab/docs/detail-architecture.md) · [提交问题](https://github.com/huazaizaiii/commerce-lab/issues) · [维护者](https://github.com/huazaizaiii)
+
+仓库暂未指定开源许可证。

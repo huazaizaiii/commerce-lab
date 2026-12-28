@@ -41,9 +41,9 @@ npm test
 
 ## Redis 和 MySQL
 
-[Redis](http://127.0.0.1:9090/#redis) 和 [MySQL](http://127.0.0.1:9090/#mysql) 与 API 共用时间窗口、暂停按钮和历史接口。Compose 还需连接 commerce-lab-experiments_default 网络。在 ecommerce-lab 目录可执行 `docker compose -f compose.lab.yaml -f compose.db-access.yaml up -d --wait inventory-mysql redis`。
+[Redis](http://127.0.0.1:9090/#redis) 和 [MySQL](http://127.0.0.1:9090/#mysql) 与 API 共用时间窗口、暂停按钮和历史接口。Compose 还需连接 commerce-lab-experiments_default 网络。在 ecommerce-lab 目录可执行 `docker compose -f compose.lab.yaml up -d --wait inventory-mysql redis`。
 
-默认使用实验环境的 redis:6379（无认证）和 inventory-mysql:3306（inventory 实验账号）。本机 Node 模式默认连接 127.0.0.1。可通过 REDIS_HOST、REDIS_PORT、REDIS_USER、REDIS_PASSWORD 及对应的 MYSQL_* 环境变量覆盖。Compose 可在本目录 .env 设置，本机运行可用 `node --env-file=.env server.mjs`。其他环境建议使用专用监控账号。
+默认使用实验环境的 redis:6379（无认证）和 inventory-mysql:3306（inventory 实验账号）。本机 Node 模式默认连接 127.0.0.1，需先[映射本机端口](../ecommerce-lab/docs/learning-map.md#单独运行-mysql-和-redis)。可通过 REDIS_HOST、REDIS_PORT、REDIS_USER、REDIS_PASSWORD 及对应的 MYSQL_* 环境变量覆盖。Compose 可在本目录 .env 设置，本机运行可用 `node --env-file=.env server.mjs`。其他环境建议使用专用监控账号。
 
 - Redis INFO 提供连接、阻塞、已用及常驻内存、命令、过期和淘汰计数。键命中率为命中增量除以命中与未命中增量之和。
 - MySQL SHOW GLOBAL STATUS 提供连接、运行线程、行锁等待、Queries 和 Slow_queries。InnoDB 缓冲池命中率估算为 1 减去物理读增量与逻辑读请求增量之比。

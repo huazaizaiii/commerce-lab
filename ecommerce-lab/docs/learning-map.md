@@ -43,13 +43,25 @@
 
 ## 单独运行 MySQL 和 Redis
 
-从项目根目录执行：
+从 `ecommerce-lab` 目录执行。容器之间通过 `inventory-mysql:3306` 和 `redis:6379` 通信，默认不发布数据库端口。
 
 ```sh
-docker compose -f compose.lab.yaml -f compose.db-access.yaml up -d inventory-mysql redis
+docker compose -f compose.lab.yaml up -d --wait inventory-mysql redis
 ```
 
-MySQL 使用 `127.0.0.1:3306`，实验库和用户均为 `inventory`，密码为 `inventory-local`。Redis 使用 `127.0.0.1:6379`，此本地实验配置无需 Redis 密码。可通过 `LAB_MYSQL_PORT` 或 `LAB_REDIS_PORT` 换用空闲的宿主机端口。容器之间通过内部服务名 `inventory-mysql`、`redis` 访问。两个服务分别使用 Docker 数据卷，Redis 启用 AOF。该命令只启动这两个数据库服务。
+若需从宿主机运行 Java 或 Node.js，请在首次启动时改用以下命令，只绑定本机回环地址。仅需 MySQL 时可以去掉最后一个服务名 `redis`，保留两份配置。
+
+```sh
+docker compose -f compose.lab.yaml -f - up -d --wait inventory-mysql redis <<'YAML'
+services:
+  inventory-mysql:
+    ports: ["127.0.0.1:3306:3306"]
+  redis:
+    ports: ["127.0.0.1:6379:6379"]
+YAML
+```
+
+如果端口已占用，修改映射中间的宿主机端口，并同步调整客户端配置。该配置仅适合隔离的本机实验。MySQL 使用数据卷，Redis 未配置持久化卷。
 
 ## 在浏览器里查询数据库
 

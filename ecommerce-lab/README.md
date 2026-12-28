@@ -56,11 +56,11 @@ Redis 查库次数与 MySQL 创建幂等的成对接口见[数据库对照实验
 在项目根目录首次准备本地数据库。数据库容器由实验环境管理，业务数据与实验库隔离。
 
 ```sh
-docker compose -f compose.lab.yaml -f compose.db-access.yaml up -d --wait inventory-mysql
+docker compose -f compose.lab.yaml up -d --wait inventory-mysql
 python3 scripts/setup_mysql.py
 ```
 
-初始化脚本在本机 `.env` 生成并保留各库密码，重复执行不会重置密码。请妥善保存此文件。三个业务服务启动时分别用 Flyway 建表。主机连接 127.0.0.1:3306，Docker 内部连接 inventory-mysql:3306。三个库共享同一个 MySQL 实例及其持久化卷，勿对实验环境执行带 -v 的 down 命令。
+初始化脚本在本机 `.env` 生成并保留各库密码，重复执行不会重置密码。请妥善保存此文件。三个业务服务启动时分别用 Flyway 建表。默认仅通过 Docker 网络连接 `inventory-mysql:3306`。直接运行本机 JAR 时，先按[本机端口配置](docs/learning-map.md#单独运行-mysql-和-redis)开放回环端口，或使用下文的 H2 模式。三个库共享同一个 MySQL 实例及其持久化卷，勿对实验环境执行带 -v 的 down 命令。
 
 | 服务 | 库名与用户名 | 业务表 |
 |---|---|---|
@@ -96,7 +96,7 @@ java -jar inventory-service/target/inventory-service.jar
 docker compose up -d --build
 ```
 
-只部署一个服务时，在命令末尾加服务名，例如 `docker compose up -d --build inventory-service`。本机可在 .env 设置 INVENTORY_PORT 更改库存映射端口，当前使用 18083。容器内部端口仍为 8083。
+只部署一个服务时，在命令末尾加服务名，例如 `docker compose up -d --build inventory-service`。本机可在 .env 设置 INVENTORY_PORT 更改库存映射端口，默认使用 8083。容器内部端口仍为 8083。
 
 ## 用 Swagger 调用
 
