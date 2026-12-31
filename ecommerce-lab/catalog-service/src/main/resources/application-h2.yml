@@ -4,4 +4,4 @@ spring:
     username: sa
     password: ""
   flyway:
-    locations: classpath:db/detail,classpath:db/h2
+    locations: classpath:db/detail,classpath:db/migration,classpath:db/h2

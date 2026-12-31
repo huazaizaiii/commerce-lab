@@ -8,4 +8,4 @@ spring:
     username: ec_catalog
     password: ${EC_CATALOG_PASSWORD}
   flyway:
-    locations: classpath:db/detail,classpath:db/mysql
+    locations: classpath:db/detail,classpath:db/migration,classpath:db/mysql

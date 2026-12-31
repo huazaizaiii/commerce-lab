@@ -52,7 +52,7 @@ export default function App({ api }) {
               演示模式 · 退出
             </a>
           )}
-          <span className="avatar">CL</span>
+          <a className="secondary" href="/shop">进入商城</a>
         </div>
       </header>
       <main className="shell">

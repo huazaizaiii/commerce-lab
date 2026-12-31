@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>lab.ecommerce</groupId>
+    <artifactId>commerce-lab</artifactId>
+    <version>0.1.0</version>
+  </parent>
+  <artifactId>commerce-core</artifactId>
+</project>

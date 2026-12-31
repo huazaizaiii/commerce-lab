@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 const services = {
   catalog: 'http://127.0.0.1:8081',
   orders: 'http://127.0.0.1:8082',
+  customers: 'http://127.0.0.1:8084',
   inventory: 'http://127.0.0.1:8083',
 }
 const proxy = Object.fromEntries(

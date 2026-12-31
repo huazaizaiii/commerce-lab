@@ -2,6 +2,10 @@ FROM maven:3.9-eclipse-temurin-21 AS build
 ARG SERVICE
 WORKDIR /source
 COPY pom.xml .
+COPY commerce-core commerce-core
+COPY customer-service/pom.xml customer-service/pom.xml
+COPY payment-service/pom.xml payment-service/pom.xml
+COPY fulfillment-service/pom.xml fulfillment-service/pom.xml
 COPY detail-cache detail-cache
 COPY api-baseline api-baseline
 COPY catalog-service/pom.xml catalog-service/pom.xml

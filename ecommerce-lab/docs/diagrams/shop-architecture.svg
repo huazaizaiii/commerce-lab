@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1080 622" width="1080" height="622" role="img" aria-labelledby="title desc">
+  <title id="title">Commerce Lab 自营商城的请求路径与数据归属</title>
+  <desc id="desc">React 商城通过 Vite 或 Nginx 转发到顾客、订单、商品和库存服务。订单服务核验顾客、查询商品价格、预占库存，协调支付与履约，并异步通知顾客。库存调整时向商品服务校验 SKU。六个服务各写一个逻辑库。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #172f49 }
+      .name { font-size: 24px; font-weight: 700 }
+      .note { font-size: 18px; fill: #3c556b }
+      .id, .route, .db, .port { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 17px }
+      .id { font-size: 16px; fill: #405c74 }
+      .route { fill: #2456a6; text-anchor: middle }
+      .db { fill: #3b546c }
+      .port { text-anchor: end; fill: #45627d; font-weight: 600 }
+      .white { fill: #fff }
+      .light { fill: #c9e2f1 }
+      .wire { stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round }
+      .web { stroke: #3266b4; marker-end: url(#web) }
+      .call { stroke: #08786a; marker-end: url(#call) }
+      .async { stroke: #98521b; stroke-dasharray: 6 6; marker-end: url(#async) }
+    </style>
+    <marker id="web" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0 0 11 6 0 12Z" fill="#3266b4"/>
+    </marker>
+    <marker id="call" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0 0 11 6 0 12Z" fill="#08786a"/>
+    </marker>
+    <marker id="async" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0 0 11 6 0 12Z" fill="#98521b"/>
+    </marker>
+    <g id="database" stroke="#526e86" stroke-width="1.6" fill="none">
+      <ellipse cx="9" cy="4" rx="8" ry="3"/>
+      <path d="M1 4v12c0 4 16 4 16 0V4M1 10c0 4 16 4 16 0"/>
+    </g>
+    <g id="node">
+      <rect width="217" height="158" rx="13" fill="#ffffff" stroke="#c8d8e6" stroke-width="1.5"/>
+      <path d="M16 115h185" stroke="#d8e4ed" stroke-width="1.5"/>
+      <use xlink:href="#database" x="17" y="127"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="1078" height="620" rx="20" fill="#f4f8fc" stroke="#d0deea"/>
+
+  <!-- Browser and same-origin reverse proxy -->
+  <rect x="28" y="24" width="1024" height="88" rx="14" fill="#152f49"/>
+  <g transform="translate(53 47)" stroke="#acd1f4" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <rect x="1" y="3" width="45" height="35" rx="5"/>
+    <path d="M2 14H45M9 9h1M16 9h1M23 9h1"/>
+    <path d="M16 23h14m-10 7h6"/>
+  </g>
+  <text x="120" y="61" class="name white">React 商城　/shop</text>
+  <text x="120" y="90" class="note light">买家选购 · 运营管理</text>
+  <text x="461" y="58" text-anchor="middle" class="note light">同源请求</text>
+  <path d="M373 76h175m-11-9 11 9-11 9" stroke="#acd1f4" class="wire"/>
+  <text x="595" y="61" class="name white">Web 代理</text>
+  <text x="595" y="90" class="note light">Vite 开发服务器　/　Nginx 容器</text>
+  <g class="wire" stroke="#3266b4">
+    <path d="M810 112v26H137M810 138h134"/>
+    <path d="M137 138v50" class="web"/>
+    <path d="M406 138v50" class="web"/>
+    <path d="M675 138v50" class="web"/>
+    <path d="M944 138v50" class="web"/>
+  </g>
+  <g>
+    <text x="197" y="173" class="route">customers</text>
+    <text x="451" y="173" class="route">orders</text>
+    <text x="725" y="173" class="route">catalog</text>
+    <text x="1004" y="173" class="route">inventory</text>
+  </g>
+
+  <!-- Service-to-service HTTP. The order worker delivers notices separately. -->
+  <g class="wire">
+    <path d="M294 241h-45" class="call"/>
+    <path d="M294 308h-45" class="async"/>
+    <path d="M517 241h45" class="call"/>
+    <path d="M832 241h-45" class="call"/>
+    <path d="M338 356v31q0 10-10 10H147q-10 0-10 10v26" class="call"/>
+    <path d="M406 356v77" class="call"/>
+    <path d="M473 356v31q0 10 10 10h451q10 0 10-10v-28" class="call"/>
+  </g>
+  <text x="708" y="384" text-anchor="middle" class="note" style="fill:#086557">预占、确认、释放、出库与回补</text>
+
+  <g transform="translate(28 195)">
+    <use xlink:href="#node"/>
+    <text x="17" y="37" class="name">顾客</text><text x="200" y="36" class="port">8084</text>
+    <text x="17" y="64" class="id">customer-service</text>
+    <text x="17" y="98" class="note">会话 · 地址 · 站内信</text>
+    <text x="45" y="143" class="db">ec_customer</text>
+  </g>
+  <g transform="translate(297 195)">
+    <rect width="217" height="158" rx="13" fill="#dcf4ed" stroke="#08786a" stroke-width="2"/>
+    <path d="M16 115h185" stroke="#a9d9cc" stroke-width="1.5"/>
+    <use xlink:href="#database" x="17" y="127"/>
+    <text x="17" y="37" class="name" style="fill:#075e53">订单</text><text x="200" y="36" class="port">8082</text>
+    <text x="17" y="64" class="id">order-service</text>
+    <text x="17" y="98" class="note">结账 · 交易协调 · 售后</text>
+    <text x="45" y="143" class="db">ec_order</text>
+  </g>
+  <g transform="translate(566 195)">
+    <use xlink:href="#node"/>
+    <text x="17" y="37" class="name">商品</text><text x="200" y="36" class="port">8081</text>
+    <text x="17" y="64" class="id">catalog-service</text>
+    <text x="17" y="98" class="note">规格 · 定价 · 促销</text>
+    <text x="45" y="143" class="db">ec_catalog</text>
+  </g>
+  <g transform="translate(835 195)">
+    <use xlink:href="#node"/>
+    <text x="17" y="37" class="name">库存</text><text x="200" y="36" class="port">8083</text>
+    <text x="17" y="64" class="id">inventory-service</text>
+    <text x="17" y="98" class="note">分仓 · 预占 · 流水</text>
+    <text x="45" y="143" class="db">ec_inventory</text>
+  </g>
+  <g transform="translate(28 437)">
+    <use xlink:href="#node"/>
+    <text x="17" y="37" class="name">支付</text><text x="200" y="36" class="port">8085</text>
+    <text x="17" y="64" class="id">payment-service</text>
+    <text x="17" y="98" class="note">模拟收款 · 退款 · 对账</text>
+    <text x="45" y="143" class="db">ec_payment</text>
+  </g>
+  <g transform="translate(297 437)">
+    <use xlink:href="#node"/>
+    <text x="17" y="37" class="name">履约</text><text x="200" y="36" class="port">8086</text>
+    <text x="17" y="64" class="id">fulfillment-service</text>
+    <text x="17" y="98" class="note">履约单 · 发货 · 签收</text>
+    <text x="45" y="143" class="db">ec_fulfillment</text>
+  </g>
+
+  <g transform="translate(572 461)">
+    <path d="M0 0h44" class="wire web"/>
+    <text x="60" y="6" class="note">Web 路由</text>
+    <path d="M220 0h44" class="wire call"/>
+    <text x="280" y="6" class="note">服务间 HTTP 调用</text>
+    <path d="M0 40h44" class="wire async"/>
+    <text x="60" y="46" class="note">异步通知</text>
+    <use xlink:href="#database" x="232" y="30"/>
+    <text x="280" y="46" class="note">服务专属逻辑库</text>
+    <path d="M0 72h475" stroke="#cedde9" stroke-width="1.5"/>
+    <text x="0" y="100" class="note">Compose 默认端口 · 六个逻辑库共用 MySQL 8.4</text>
+    <text x="0" y="129" class="note">临时演示使用随机服务端口与独立 H2 数据库</text>
+  </g>
+</svg>

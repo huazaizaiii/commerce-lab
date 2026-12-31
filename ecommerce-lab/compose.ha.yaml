@@ -3,6 +3,14 @@ x-backup: &backup
   networks: [default, database]
 
 x-env: &env
+  COMMERCE_ADMIN_KEY: ${COMMERCE_ADMIN_KEY:?Run scripts/setup_mysql.py}
+  COMMERCE_SERVICE_KEY: ${COMMERCE_SERVICE_KEY:?Run scripts/setup_mysql.py}
+  COMMERCE_MOCK_ENABLED: ${COMMERCE_MOCK_ENABLED:-false}
+  COMMERCE_CUSTOMER_URL: http://customer-service:8084
+  COMMERCE_CATALOG_URL: http://catalog-service:8081
+  COMMERCE_INVENTORY_URL: http://inventory-service:8083
+  COMMERCE_PAYMENT_URL: http://payment-service:8085
+  COMMERCE_FULFILLMENT_URL: http://fulfillment-service:8086
   SPRING_PROFILES_ACTIVE: mysql,detail
   SPRING_DATA_REDIS_HOST: redis
   SPRING_DATA_REDIS_DATABASE: "2"
@@ -39,6 +47,9 @@ services:
     environment:
       <<: *env
       EC_ORDER_PASSWORD: ${EC_ORDER_PASSWORD:?Run scripts/setup_mysql.py}
+      COMMERCE_FREIGHT_CENTS: ${COMMERCE_FREIGHT_CENTS:-0}
+      COMMERCE_FREIGHT_FREE_ABOVE: ${COMMERCE_FREIGHT_FREE_ABOVE:-99999999999999}
+      COMMERCE_PAYMENT_TTL_SECONDS: ${COMMERCE_PAYMENT_TTL_SECONDS:-900}
   inventory-service:
     networks:
       default:
@@ -53,6 +64,11 @@ services:
     environment:
       <<: *env
       EC_INVENTORY_PASSWORD: ${EC_INVENTORY_PASSWORD:?Run scripts/setup_mysql.py}
+  customer-service:
+    networks:
+      default: {}
+      database: {}
+      entry: {}
   detail-gateway:
     image: public.ecr.aws/docker/library/haproxy:3.0-alpine
     restart: unless-stopped

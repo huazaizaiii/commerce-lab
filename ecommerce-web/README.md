@@ -1,73 +1,69 @@
-# Ecommerce Web
+# Ecommerce Web · 商城与实验管理台
 
-商品、订单、库存分别有列表、按 ID 查询、详情、新建、编辑和删除。三个页签通过同源代理访问独立部署的 [Commerce Lab 后端](../ecommerce-lab/README.md)。
+[项目首页](../README.md) · [商城操作](#商城操作) · [请求怎么转发](#请求怎么转发) · [实验管理台](#实验管理台) · [本地开发](#本地开发)
 
-商品支持 SKU 和销售状态。订单手动填写下单时的商品名和成交价，金额输入单位为元，接口使用分。库存的可用量不包含预留量，编辑时自动提交版本号。如果遇到并发冲突，请重新打开编辑窗口获取最新值。详见[字段与规则](../ecommerce-lab/docs/domain-model.md)。
+同一套 React 前端提供两个入口。[页面入口](src/main.jsx)按浏览器路径加载对应应用。两套页面访问不同的业务表，实验管理台里的订单不会出现在买家的订单列表中。
 
-## 列表与总数
+| 页面 | 使用者 | 可执行的操作 |
+|---|---|---|
+| [商城](src/shop/Shop.jsx) `/shop` | 买家 | 注册登录、选购、结账、收货、退货、评价、查看站内信 |
+| [运营](src/shop/Operations.jsx) `/shop` →「运营」 | 运营人员 | 上下架、促销、库存调整、发货、退货验收、评价审核 |
+| [实验管理台](src/App.jsx) `/` | 开发与测试人员 | 分别管理实验商品、订单、库存，查看概览、分页和导出结果 |
 
-三个管理页并行请求 `/page` 和 `/count`。列表只依赖 `items` 和 `hasNext`。总数返回前可以前后翻页和导出当前页，末页、跳转和全部导出需要总数。统计请求失败或超过 10 秒时可单独重试。换页、排序和调整页大小复用总数，重新查询、改变筛选、刷新和写入后重新统计。按 ID 查询直接使用详情接口。
+## 商城操作
 
-## 本机运行
+在仓库根目录执行 `./ecommerce-lab/scripts/start_shop.sh`，打开终端显示的地址，默认是 [临时商城](http://127.0.0.1:25173/shop)。该模式自带样例商品，按 `Ctrl+C` 停止时清空数据。
 
-在平级的 `ecommerce-lab/` 目录先构建三个服务：
+1. 在「登录 / 注册」创建测试账户。选择商品规格加入购物车，勾选要购买的商品，保存收货地址。
+2. 点击「确认结账金额」查看商品小计、优惠和运费，核对后提交。报价过期或商品价格变化时，需重新确认。
+3. 进入「我的订单」模拟付款。在「运营」输入终端所示临时文件中的密钥，找到待发货订单，填写承运商和运单号。
+4. 回到「我的订单」确认收货。展开详情可评价，申请整单退货后由运营人员验收。点击昵称查看订单通知。
 
-```sh
-mvn -pl catalog-service,order-service,inventory-service -am package
-```
+**会话和密钥**　前端把登录状态保存在页面内存中，刷新后需重新登录。离开运营页会清除运营密钥。持久化环境从后端 `.env` 获取 `COMMERCE_ADMIN_KEY`，请勿把服务密钥写入前端配置。
 
-在三个终端中分别启动对应的 JAR，命令均从 `ecommerce-lab/` 执行：
+## 请求怎么转发
 
-```sh
-java -jar catalog-service/target/catalog-service.jar
-java -jar order-service/target/order-service.jar
-java -jar inventory-service/target/inventory-service.jar
-```
+[商城请求模块](src/shop/client.js)统一调用 `/api/<路由名>/v2/…`。[Vite](vite.config.js) 和 [Nginx](nginx.conf) 选择目标后端后去掉代理前缀。例如 `/api/orders/v2/me/orders` 到达订单服务时为 `/v2/me/orders`。
 
-用 Node.js 22.12 或更新版本，在 `ecommerce-web/` 中启动前端：
+| 路由前缀 | 后端与默认端口 | Vite 地址变量 |
+|---|---|---|
+| `/api/catalog/` | 商品 · `8081` | `CATALOG_API_URL` |
+| `/api/orders/` | 订单 · `8082` | `ORDERS_API_URL` |
+| `/api/inventory/` | 库存 · `8083` | `INVENTORY_API_URL` |
+| `/api/customers/` | 顾客 · `8084` | `CUSTOMERS_API_URL` |
+
+支付与履约由订单服务在后端协调。浏览器将模拟付款、发货和签收请求提交给订单服务。网络中断后可刷新订单列表，查看服务端的处理结果。
+
+[查看六服务架构](../README.md#系统架构) · [接口和权限](../ecommerce-lab/README.md#服务与端口) · [交易状态机](../ecommerce-lab/docs/shop.md#一致性与恢复)
+
+## 实验管理台
+
+实验首页提供三组可独立操作的资源。点击表格里的 ID 打开详情。列表支持服务端分页、排序、筛选和 CSV 导出。
+
+| 页签 | 列表与创建 | 详情、修改、删除 |
+|---|---|---|
+| 商品 | `GET /products`、`POST /products` | `GET`、`PUT`、`DELETE /products/{id}` |
+| 订单 | `GET /orders`、`POST /orders` | `GET`、`PUT`、`DELETE /orders/{id}` |
+| 库存 | `GET /inventory`、`POST /inventory` | `GET`、`PUT`、`DELETE /inventory/{productId}` |
+
+- **编辑规则**　实验订单允许手填商品名和成交价，表单按元显示，接口按分存储。幂等实验创建的订单受保护。库存可用量不含预留量，编辑时携带版本，出现 409 冲突后应重新加载并核对。删除商品只影响商品服务。[实验字段与规则](../ecommerce-lab/docs/domain-model.md)
+- **列表与总数**　默认每页 20 条，可切换 10、20、50、100 条。纯数字或 `#` 加数字按 ID 查询。三个页签分别并行请求 `/page` 与 `/count`，总数超时可独立重试。列表根据 `items` 与 `hasNext` 翻页，末页、跳转和导出全部结果需要总数。
+- **经营概览**　按浏览器时区显示最近 7、14 或 30 个自然日，与前一等长周期对比。每类资源最多读取 100 条，金额和客单价只统计有成交价的订单，不能据此推算商城实收。
+- **本地示例**　开发服务器地址加 `/?demo` 可以查看前端示例数据，刷新后重置。生产构建不包含这套示例数据。
+
+## 本地开发
+
+先按[后端说明](../ecommerce-lab/README.md#运行与验证)启动六个服务。仅调试实验管理台时，运行原商品、订单、库存三个服务即可。使用 Node.js 22.12+，在 `ecommerce-web/` 执行以下命令。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-访问 [管理台](http://127.0.0.1:5173)。开发代理默认访问 8081、8082、8083，可用 `CATALOG_API_URL`、`ORDERS_API_URL`、`INVENTORY_API_URL` 覆盖。
+默认地址为 [商城](http://127.0.0.1:5173/shop) 和 [实验管理台](http://127.0.0.1:5173/)。后端端口不同可使用上表的地址变量。执行 `npm run build` 生成生产构建。
 
-## Docker Compose
+### Docker Compose
 
-先在 `ecommerce-lab/` 启动后端：
+按 [MySQL 部署说明](../ecommerce-lab/docs/shop.md#mysql-84-持久化运行)初始化数据库并启动后端。在 `ecommerce-web/` 运行 `docker compose up -d --build`。
 
-```sh
-docker compose up -d --build
-```
-
-再在本项目的 `ecommerce-web/` 启动前端：
-
-```sh
-docker compose up -d --build
-```
-
-两个 Compose 项目独立管理容器。前端默认加入后端的 `commerce-lab_default` 网络，通过三个服务名访问 API。如果后端使用了不同的 Compose 项目名，可设置 `COMMERCE_API_NETWORK` 指向实际网络。
-
-访问 [容器版管理台](http://127.0.0.1:5173)。
-
-## 接口与操作
-
-| 页签 | 列表、创建 | 详情、修改、删除 |
-|---|---|---|
-| 商品 | `GET /products`、`POST /products` | `GET`、`PUT`、`DELETE /products/{id}` |
-| 订单 | `GET /orders`、`POST /orders` | `GET`、`PUT`、`DELETE /orders/{id}` |
-| 库存 | `GET /inventory`、`POST /inventory` | `GET`、`PUT`、`DELETE /inventory/{productId}` |
-
-- 列表使用服务端分页，可按 ID 直接查询。点击表格里的 ID 打开详情。
-- 页面用元输入和显示商品价格，接口仍以整数分保存。库存修改会携带编辑时读取的库存量；期间库存发生变化，接口返回 409，重新打开编辑即可读取最新值。
-- 商品、订单和库存维护各自的数据。删除商品只影响商品服务。通过幂等实验接口创建的订单受保护，编辑和删除返回 409，保证实验重放结果仍可读取。管理台新建的普通订单支持编辑和删除。
-- 这些页面用于本机实验。Compose 只在本机回环地址暴露管理台和服务端口。
-
-## 经营概览和列表
-
-首页展示近 7、14 或 30 个自然日的订单指标，含今天，按浏览器所在时区与前一个等长周期比较。金额和客单价只计入有成交价的订单，销量是下单件数。订单金额不代表实收。经营概览每个模块只取 100 条，图表及环比可能不完整。
-
-列表支持状态筛选、按列排序、分页和 CSV 导出。默认每页 20 条，可切换 10、20、50、100 条，支持首页、末页及输入页码跳转。纯数字或 # 加数字按 ID 查询服务，其他关键词在数据库中匹配。导出默认为当前页，可选择筛选后的全部结果，金额单位为元。
-
-开发服务器地址加上 `?demo` 可单独体验示例数据，刷新后重置。生产构建不包含演示数据。
+前端默认加入 `commerce-lab_default` 网络，通过服务名访问后端。可用 `COMMERCE_API_NETWORK` 指定网络。启用 HAProxy 时见[主备切换手册](../ecommerce-lab/docs/detail-ha.md#运行方式)。该环境用于本机实验，请勿将管理界面和实验接口直接暴露到公网。

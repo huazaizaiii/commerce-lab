@@ -13,7 +13,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-@Import({ApiDelay.class, DetailConfiguration.class})
+@Import({lab.ecommerce.platform.Platform.class, ApiDelay.class, DetailConfiguration.class})
 @OpenAPIDefinition(info = @Info(title = "Commerce Lab Catalog API", version = "1.0"))
 public class CatalogApplication {
     @Bean

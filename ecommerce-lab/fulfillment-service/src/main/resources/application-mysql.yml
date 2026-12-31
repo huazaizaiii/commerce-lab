@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/ec_fulfillment?connectTimeout=3000&socketTimeout=10000&connectionTimeZone=UTC
+    username: ec_fulfillment
+    password: ${EC_FULFILLMENT_PASSWORD}

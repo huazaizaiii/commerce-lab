@@ -9,6 +9,16 @@
   <artifactId>order-service</artifactId>
   <dependencies>
     <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>lab.ecommerce</groupId>
+      <artifactId>commerce-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>lab.ecommerce</groupId>
       <artifactId>detail-cache</artifactId>
       <version>${project.version}</version>

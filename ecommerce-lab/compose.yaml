@@ -4,6 +4,16 @@ x-api: &api
   restart: unless-stopped
   networks: [default, database]
 
+x-shop: &shop
+  COMMERCE_ADMIN_KEY: ${COMMERCE_ADMIN_KEY:?Run scripts/setup_mysql.py}
+  COMMERCE_SERVICE_KEY: ${COMMERCE_SERVICE_KEY:?Run scripts/setup_mysql.py}
+  COMMERCE_MOCK_ENABLED: ${COMMERCE_MOCK_ENABLED:-false}
+  COMMERCE_CUSTOMER_URL: http://customer-service:8084
+  COMMERCE_CATALOG_URL: http://catalog-service:8081
+  COMMERCE_INVENTORY_URL: http://inventory-service:8083
+  COMMERCE_PAYMENT_URL: http://payment-service:8085
+  COMMERCE_FULFILLMENT_URL: http://fulfillment-service:8086
+
 services:
   catalog-service:
     <<: *api
@@ -12,6 +22,7 @@ services:
       args:
         SERVICE: catalog-service
     environment:
+      <<: *shop
       SPRING_PROFILES_ACTIVE: mysql
       LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
       METRICS_ADDRESS: 0.0.0.0
@@ -26,11 +37,15 @@ services:
       args:
         SERVICE: order-service
     environment:
+      <<: *shop
       SPRING_PROFILES_ACTIVE: mysql
       LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
       METRICS_ADDRESS: 0.0.0.0
       MYSQL_HOST: inventory-mysql
       EC_ORDER_PASSWORD: ${EC_ORDER_PASSWORD:?Run scripts/setup_mysql.py}
+      COMMERCE_FREIGHT_CENTS: ${COMMERCE_FREIGHT_CENTS:-0}
+      COMMERCE_FREIGHT_FREE_ABOVE: ${COMMERCE_FREIGHT_FREE_ABOVE:-99999999999999}
+      COMMERCE_PAYMENT_TTL_SECONDS: ${COMMERCE_PAYMENT_TTL_SECONDS:-900}
     ports:
       - "127.0.0.1:8082:8082"
   inventory-service:
@@ -40,6 +55,7 @@ services:
       args:
         SERVICE: inventory-service
     environment:
+      <<: *shop
       SPRING_PROFILES_ACTIVE: mysql
       LAB_API_DELAY_MS: ${LAB_API_DELAY_MS:-20}
       METRICS_ADDRESS: 0.0.0.0
@@ -47,6 +63,49 @@ services:
       EC_INVENTORY_PASSWORD: ${EC_INVENTORY_PASSWORD:?Run scripts/setup_mysql.py}
     ports:
       - "127.0.0.1:${INVENTORY_PORT:-8083}:8083"
+
+  customer-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: customer-service
+    environment:
+      <<: *shop
+      SPRING_PROFILES_ACTIVE: mysql
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_CUSTOMER_PASSWORD: ${EC_CUSTOMER_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:${CUSTOMER_PORT:-8084}:8084"
+  payment-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: payment-service
+    environment:
+      <<: *shop
+      SPRING_PROFILES_ACTIVE: mysql
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_PAYMENT_PASSWORD: ${EC_PAYMENT_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:${PAYMENT_PORT:-8085}:8085"
+  fulfillment-service:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: fulfillment-service
+    environment:
+      <<: *shop
+      SPRING_PROFILES_ACTIVE: mysql
+      METRICS_ADDRESS: 0.0.0.0
+      MYSQL_HOST: inventory-mysql
+      EC_FULFILLMENT_PASSWORD: ${EC_FULFILLMENT_PASSWORD:?Run scripts/setup_mysql.py}
+    ports:
+      - "127.0.0.1:${FULFILLMENT_PORT:-8086}:8086"
 
 networks:
   database:

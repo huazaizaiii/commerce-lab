@@ -12,6 +12,10 @@
   <version>0.1.0</version>
   <packaging>pom</packaging>
   <modules>
+    <module>commerce-core</module>
+    <module>customer-service</module>
+    <module>payment-service</module>
+    <module>fulfillment-service</module>
     <module>detail-cache</module>
     <module>api-baseline</module>
     <module>catalog-service</module>

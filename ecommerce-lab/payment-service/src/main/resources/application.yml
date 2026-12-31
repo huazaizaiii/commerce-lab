@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: payment-service
+  profiles:
+    default: mysql
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+  tomcat:
+    mbeanregistry:
+      enabled: true
+  address: 127.0.0.1
+  port: 8085
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  server:
+    port: ${METRICS_PORT:9085}
+    address: ${METRICS_ADDRESS:127.0.0.1}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      slo:
+        http.server.requests: 1ms,2ms,5ms,10ms,20ms,50ms,100ms,200ms,300ms,500ms,1s,2s,5s,10s,30s

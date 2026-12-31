@@ -10,9 +10,8 @@ os.chdir(root)
 env = root / ".env"
 settings = dict(line.split("=", 1) for line in env.read_text().splitlines()
                 if "=" in line and not line.startswith("#")) if env.exists() else {}
-statements = []
-for service in ("catalog", "order", "inventory"):
-    key = f"EC_{service.upper()}_PASSWORD"
+
+def ensure_secret(key):
     if key not in settings:
         settings[key] = secrets.token_hex(24)
         with os.fdopen(os.open(env, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600), "a") as out:
@@ -20,6 +19,18 @@ for service in ("catalog", "order", "inventory"):
     password = settings[key]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{24,128}", password):
         raise ValueError(f"Invalid local password format for {key}")
+    return password
+
+
+for name in ("COMMERCE_ADMIN_KEY", "COMMERCE_SERVICE_KEY"):
+    if len(ensure_secret(name)) < 32:
+        raise ValueError(f"Use at least 32 characters for {name}")
+if settings["COMMERCE_ADMIN_KEY"] == settings["COMMERCE_SERVICE_KEY"]:
+    raise ValueError("Admin and service keys must differ")
+
+statements = []
+for service in ("catalog", "order", "inventory", "customer", "payment", "fulfillment"):
+    password = ensure_secret(f"EC_{service.upper()}_PASSWORD")
     db = f"ec_{service}"
     statements.extend([
         f"CREATE DATABASE IF NOT EXISTS `{db}` CHARACTER SET utf8mb4;",
